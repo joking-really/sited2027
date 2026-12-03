@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @head -->
+<title>Conference Portal Dashboard · SITED 2027</title>
+<meta name="robots" content="noindex">
+<script src="/dashboard.js?v=20261203" defer></script>
+</head>
+<body data-page="dashboard">
+<!-- @header -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<main id="main" class="dash">
+  <div class="wrap">
+    <!-- Top Header Bar -->
+    <div class="dash-head" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px solid var(--line);">
+      <div>
+        <h1 id="dashTitle" style="margin:0 0 0.25rem;font-size:1.75rem;">Loading Workspace&hellip;</h1>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <span class="pill pill--ok" id="roleLabel">Role</span>
+          <span class="muted small" id="whoami"></span>
+        </div>
+      </div>
+      <div class="form-actions" style="margin:0;display:flex;align-items:center;gap:0.5rem;">
+        <button class="btn btn--ghost btn--sm" type="button" id="btnNotifications" title="Notifications" style="position:relative;display:inline-flex;align-items:center;gap:0.35rem;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notifications</span>
+          <span id="notifBadge" class="pill pill--bad" style="font-size:0.75rem;padding:0.1rem 0.45rem;border-radius:999px;" hidden>0</span>
+        </button>
+        <button class="btn btn--ghost btn--sm" type="button" id="btnProfile" title="My Profile">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
+        </button>
+        <button class="btn btn--ghost btn--sm" type="button" id="refresh">Refresh</button>
+        <button class="btn btn--outline btn--sm" type="button" id="logout" style="color:var(--red);">Sign out</button>
+      </div>
+    </div>
+
+    <div id="dashNotice" class="notice notice--bad" role="alert" hidden style="margin-bottom:1.25rem;"></div>
+
+    <!-- ======================================================== -->
+    <!-- ROLE 1: ADMIN DASHBOARD VIEW                             -->
+    <!-- ======================================================== -->
+    <div id="adminContainer" hidden>
+      <nav class="dash-nav-tabs" aria-label="Admin Navigation Tabs">
+        <button type="button" class="btn btn--sm btn--primary admin-tab-btn" data-admin-tab="submissions" title="Submissions Monitoring">
+          <span class="tab-label-full">Submissions Monitoring</span>
+          <span class="tab-label-compact">Submissions</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="overview" title="System Overview & KPIs">
+          <span class="tab-label-full">System Overview &amp; KPIs</span>
+          <span class="tab-label-compact">Overview &amp; KPIs</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="users" title="User Management">
+          <span class="tab-label-full">User Management</span>
+          <span class="tab-label-compact">User Management</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="tracks" title="Dynamic Track Management">
+          <span class="tab-label-full">Dynamic Track Management</span>
+          <span class="tab-label-compact">Track Management</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="logs" title="Activity Logs / Audit Trail">
+          <span class="tab-label-full">Activity Logs / Audit Trail</span>
+          <span class="tab-label-compact">Activity &amp; Audit Logs</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="queries" title="Contact Us Queries">
+          <span class="tab-label-full">Contact Queries</span>
+          <span class="tab-label-compact">Queries</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="chatbot" title="AI Chatbot Control Center">
+          <span class="tab-label-full">🤖 AI Chatbot Control Center</span>
+          <span class="tab-label-compact">🤖 AI Chatbot Control</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="settings" title="Conference Dates &amp; SMTP Settings">
+          <span class="tab-label-full">Conference &amp; SMTP Settings</span>
+          <span class="tab-label-compact">Settings</span>
+        </button>
+      </nav>
+
+      <!-- Admin Tab 1: Submissions Monitoring -->
+      <section id="adminView_submissions" class="admin-tab-view">
+        <div class="stats" id="stats"></div>
+        <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
+          <input type="search" id="search" placeholder="Search by ID, title, author or email" style="flex:1;min-width:240px;">
+          <select id="statusFilter" style="min-width:180px;"></select>
+          <select id="themeFilter" style="min-width:200px;"></select>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:110px;">ID</th>
+                <th style="min-width:220px;">Paper Title</th>
+                <th style="width:150px;">Author</th>
+                <th style="width:160px;">Track</th>
+                <th style="width:115px;">Status</th>
+                <th style="width:105px;">Reviewers</th>
+                <th style="width:110px;">Fee</th>
+                <th style="width:110px;text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Admin Tab 2: System Overview & Stats -->
+      <section id="adminView_overview" class="admin-tab-view" hidden>
+        <div class="cb-admin-card" style="margin-bottom:1.5rem;">
+          <h2>Conference Real-Time Operations Overview</h2>
+          <p class="muted">Live metrics aggregated directly from the conference database.</p>
+          <div class="cb-kpi-grid" id="adminKpiGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:1.25rem;">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin Tab 3: User Management -->
+      <section id="adminView_users" class="admin-tab-view" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">User Management</h2>
+            <p class="muted" style="margin:0;">Manage authors, appointed track chairs, peer reviewers, and conference administrators.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn--primary btn--sm" id="btnOpenAddUserModal">+ Add New User</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="btnOpenAddReviewerModal">+ Register Reviewer</button>
+          </div>
+        </div>
+
+        <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+          <input type="search" id="userSearch" placeholder="Search users by name, username, or email" style="flex:1;min-width:220px;">
+          <select id="userRoleFilter">
+            <option value="">All Roles</option>
+            <option value="author">Authors</option>
+            <option value="track_chair">Track Chairs</option>
+            <option value="reviewer">Reviewers</option>
+            <option value="admin">Administrators</option>
+          </select>
+          <select id="userStatusFilter">
+            <option value="">All Statuses</option>
+            <option value="active">Active Only</option>
+            <option value="inactive">Inactive Only</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:120px;">Username</th>
+                <th style="width:140px;">Name</th>
+                <th style="width:100px;">Role</th>
+                <th style="width:160px;">Email</th>
+                <th style="width:140px;">Affiliation</th>
+                <th style="width:160px;">Assigned Track(s)</th>
+                <th style="width:90px;">Workload</th>
+                <th style="width:80px;">Status</th>
+                <th style="width:225px;text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="userRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Admin Tab 4: Dynamic Track Management -->
+      <section id="adminView_tracks" class="admin-tab-view" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">Dynamic Conference Tracks</h2>
+            <p class="muted" style="margin:0;">Add, modify, assign track chairs, and archive tracks. Changes reflect dynamically across the portal.</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btnOpenAddTrackModal">+ Create New Track</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:50px;">No</th>
+                <th style="width:65px;">Picture</th>
+                <th style="min-width:200px;">Track Title</th>
+                <th style="width:160px;">Track Chair</th>
+                <th style="width:120px;">Chair Account</th>
+                <th style="width:90px;text-align:center;">Submissions</th>
+                <th style="width:80px;">Status</th>
+                <th style="width:160px;text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="trackRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Admin Tab 5: Activity Logs / Audit Trail -->
+      <section id="adminView_logs" class="admin-tab-view" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">Activity Logs &amp; Audit Trail</h2>
+            <p class="muted" style="margin:0;">Immutable chronological record of administrative actions, screenings, reviews, and decisions.</p>
+          </div>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnRefreshLogs">Refresh Logs</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:165px;">Date &amp; Time</th>
+                <th style="width:140px;">Actor</th>
+                <th style="width:95px;">Role</th>
+                <th style="width:130px;">Action</th>
+                <th style="width:120px;">Target ID</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="activityLogRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Admin Tab: Contact Queries -->
+      <section id="adminView_queries" class="admin-tab-view" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">Contact Us Inquiries</h2>
+            <p class="muted" style="margin:0;">Queries submitted from the Contact Us page (stored here and forwarded to <code>sited@ptut.edu.pk</code>).</p>
+          </div>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnRefreshQueries">Refresh Queries</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:155px;">Date &amp; Time</th>
+                <th style="width:110px;">Query ID</th>
+                <th style="width:185px;">Sender</th>
+                <th style="width:125px;">Submission ID</th>
+                <th style="width:200px;">Category</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody id="contactQueryRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Admin Tab 6: AI Chatbot Control Center -->
+      <section id="adminView_chatbot" class="admin-tab-view" hidden class="chatbot-admin">
+        <div class="cb-subtabs-nav" aria-label="AI Chatbot Subtabs">
+          <button type="button" class="btn btn--sm btn--primary cb-subtab" data-cb-tab="overview">Dashboard Overview</button>
+          <button type="button" class="btn btn--sm btn--ghost cb-subtab" data-cb-tab="settings">Chatbot Settings</button>
+          <button type="button" class="btn btn--sm btn--ghost cb-subtab" data-cb-tab="knowledge">Knowledge Base Management</button>
+          <button type="button" class="btn btn--sm btn--ghost cb-subtab" data-cb-tab="providers">AI Provider Management</button>
+          <button type="button" class="btn btn--sm btn--ghost cb-subtab" data-cb-tab="conversations">Conversation Monitoring</button>
+        </div>
+
+        <div id="cbAlert" class="notice notice--ok" role="alert" hidden style="margin-bottom:1rem"></div>
+
+        <!-- Chatbot Subviews -->
+        <div id="cbView_overview" class="cb-subview">
+          <div class="cb-admin-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;">
+            <div>
+              <h2 style="margin:0 0 0.25rem;">Chatbot Operational Status</h2>
+              <p class="muted" style="margin:0;">Real-time health of the SITED RAG pipeline, inference providers, and knowledge base.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:1rem;">
+              <span id="cbStatusBadge" class="pill pill--ok">Online</span>
+              <span id="cbActiveProviderBadge" class="pill pill--info">Primary: OpenRouter (Grok)</span>
+            </div>
+          </div>
+          <div class="cb-kpi-grid" id="cbKpiGrid">
+            <div class="cb-kpi"><strong id="kpiTotalConv">0</strong><span>Total Conversations</span></div>
+            <div class="cb-kpi"><strong id="kpiTotalMsgs">0</strong><span>Total User Messages</span></div>
+            <div class="cb-kpi"><strong id="kpiTodayMsgs">0</strong><span>Today's Messages</span></div>
+            <div class="cb-kpi"><strong id="kpiAvgLatency">0 ms</strong><span>Avg Response Time</span></div>
+            <div class="cb-kpi"><strong id="kpiFallbacks">0</strong><span>Fallback Invocations</span></div>
+            <div class="cb-kpi"><strong id="kpiTotalDocs">0</strong><span>Knowledge Documents</span></div>
+            <div class="cb-kpi"><strong id="kpiIndexedChunks">0</strong><span>Indexed Vector Chunks</span></div>
+            <div class="cb-kpi"><strong id="kpiFailedJobs">0</strong><span>Failed Indexing Jobs</span></div>
+          </div>
+          <div class="cb-admin-card">
+            <h3>AI Providers &amp; Fallback Health</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Priority</th><th>Provider</th><th>Model</th><th>Status</th><th>Avg Ping</th><th>Total Requests</th><th>Failures</th><th>Last Error</th></tr></thead>
+                <tbody id="cbProviderHealthRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="cbView_settings" class="cb-subview" hidden>
+          <form id="cbSettingsForm" class="cb-admin-card">
+            <h2>Chatbot Behavior &amp; Parameters</h2>
+            <div class="field" style="display:flex;align-items:center;gap:0.75rem;margin:1rem 0;">
+              <input type="checkbox" id="cbEnabled" name="enabled" style="width:auto;">
+              <label for="cbEnabled" style="margin:0;font-weight:600;">Enable AI Chatbot publicly on conference website</label>
+            </div>
+            <div class="field">
+              <label for="cbSystemPrompt">System Prompt &amp; Academic Guardrails</label>
+              <textarea id="cbSystemPrompt" name="systemPrompt" rows="6"></textarea>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="cbTopK">Top-K Chunks Retrieved</label>
+                <input type="number" id="cbTopK" name="topK" min="1" max="10">
+              </div>
+              <div class="field">
+                <label for="cbSimThreshold">Similarity Threshold (0.05 - 0.5)</label>
+                <input type="number" id="cbSimThreshold" name="similarityThreshold" step="0.05" min="0.05" max="0.5">
+              </div>
+            </div>
+            <div class="form-actions"><button type="submit" class="btn btn--primary">Save Settings</button></div>
+          </form>
+        </div>
+
+        <div id="cbView_knowledge" class="cb-subview" hidden>
+          <div class="cb-toolbar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h2>Knowledge Base Sources</h2>
+            <div style="display:flex;gap:0.5rem;">
+              <button type="button" class="btn btn--primary btn--sm" id="btnUploadDoc">+ Upload Document</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="btnReindexAll">Sync &amp; Re-Index</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Document Title</th><th>Category</th><th>Source / File</th><th>Chunks</th><th>Updated</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="cbDocRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="cbView_providers" class="cb-subview" hidden>
+          <div class="cb-admin-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+              <div>
+                <h2 style="margin:0 0 0.25rem;">AI Inference Providers</h2>
+                <p class="muted" style="margin:0;">Configure API keys, models, and priority order for Grok, Mistral, OpenRouter, and fallback providers.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Priority</th><th>Provider Name</th><th>Model Identifier</th><th>API Key</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="cbProviderConfigRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="cbView_conversations" class="cb-subview" hidden>
+          <div class="cb-toolbar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h2>Conversation Monitoring</h2>
+            <button type="button" class="btn btn--sm btn--danger" id="btnClearConvLogs">Clear Audit Logs</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Time</th><th>User Query</th><th>AI Response</th><th>Provider</th><th>Latency</th><th>Sources</th></tr></thead>
+              <tbody id="cbConvRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin Tab 7: Conference & SMTP Settings -->
+      <section id="adminView_settings" class="admin-tab-view" hidden>
+        <!-- Email & SMTP (Gmail OAuth2) Settings -->
+        <div class="cb-admin-card" id="smtpSettingsCard" style="margin-bottom:1.5rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+            <div>
+              <h2 style="margin:0 0 0.25rem;">Email &amp; SMTP Settings (Gmail OAuth2)</h2>
+              <p class="muted" style="margin:0;">Authorize the conference Gmail account via Google OAuth 2.0 (XOAUTH2) and check live SMTP mail delivery status.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn--ghost btn--sm" id="btnVerifySmtp">Verify SMTP Connection</button>
+              <button type="button" class="btn btn--primary btn--sm" id="btnConnectGmail">Connect Gmail</button>
+            </div>
+          </div>
+
+          <div id="smtpSettingsNotice" class="notice notice--info" role="alert" hidden style="margin-bottom:1rem;"></div>
+
+          <div class="smtp-status-grid" id="smtpStatusGrid">
+            <div class="smtp-status-item">
+              <span class="smtp-status-label">Connection Status</span>
+              <div id="smtpConnectionBadge"><span class="pill">Checking&hellip;</span></div>
+            </div>
+            <div class="smtp-status-item">
+              <span class="smtp-status-label">Auth Mode</span>
+              <strong id="smtpAuthMode">&mdash;</strong>
+            </div>
+            <div class="smtp-status-item">
+              <span class="smtp-status-label">Authorized Gmail</span>
+              <strong id="smtpAuthorizedEmail">&mdash;</strong>
+            </div>
+            <div class="smtp-status-item">
+              <span class="smtp-status-label">SMTP Server</span>
+              <strong id="smtpServerHost">&mdash;</strong>
+            </div>
+            <div class="smtp-status-item">
+              <span class="smtp-status-label">Sender Address</span>
+              <strong id="smtpFromAddr">&mdash;</strong>
+            </div>
+            <div class="smtp-status-item">
+              <span class="smtp-status-label">OAuth2 Credentials</span>
+              <strong id="smtpOAuthCreds">&mdash;</strong>
+            </div>
+          </div>
+          <p class="hint" id="smtpStatusMeta" style="margin:0.85rem 0 0;"></p>
+        </div>
+
+        <div class="cb-admin-card" style="margin-bottom:1.5rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+            <div>
+              <h2 style="margin:0 0 0.25rem;">Conference Settings &amp; Deadlines</h2>
+              <p class="muted" style="margin:0;">Manage conference milestones, submission deadlines, and conference metadata dynamically.</p>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" id="btnSaveConfSettingsTop">Save Settings</button>
+          </div>
+
+          <div id="confSettingsNotice" class="notice notice--ok" role="alert" hidden style="margin-bottom:1.25rem;"></div>
+
+          <form id="confSettingsForm" novalidate>
+            <h3 style="margin-top:0.5rem;margin-bottom:0.75rem;font-size:1.1rem;color:var(--base);">Official SITED Branding &amp; Venue</h3>
+            <div class="form-row">
+              <div class="field">
+                <label for="confSettingName">Conference Name / Acronym <span class="req">*</span></label>
+                <input type="text" id="confSettingName" name="conferenceName" required value="SITED 2027">
+                <span class="field-error" id="err-confSettingName" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="confSettingVenue">Conference Venue <span class="req">*</span></label>
+                <input type="text" id="confSettingVenue" name="venue" required value="Punjab Tianjin University of Technology (PTUT), Lahore, Pakistan">
+                <span class="field-error" id="err-confSettingVenue" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <h3 style="margin-top:1.5rem;margin-bottom:0.75rem;font-size:1.1rem;color:var(--base);">Dynamic Submission Deadlines &amp; Milestones</h3>
+            <div class="form-row">
+              <div class="field">
+                <label for="confAbstractDeadline">Abstract Submission Deadline <span class="req">*</span></label>
+                <input type="date" id="confAbstractDeadline" name="abstractDeadline" required>
+                <span class="field-error" id="err-confAbstractDeadline" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="confAbstractDecisions">Abstract Decisions Notification <span class="req">*</span></label>
+                <input type="date" id="confAbstractDecisions" name="abstractDecisions" required>
+                <span class="field-error" id="err-confAbstractDecisions" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="confFullPaperDeadline">Full Paper Submission Deadline <span class="req">*</span></label>
+                <input type="date" id="confFullPaperDeadline" name="fullPaperDeadline" required>
+                <span class="field-error" id="err-confFullPaperDeadline" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="confPaperDecisions">Paper Decisions Notification <span class="req">*</span></label>
+                <input type="date" id="confPaperDecisions" name="paperDecisions" required>
+                <span class="field-error" id="err-confPaperDecisions" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="confEarlyBird">Early-Bird Registration Deadline <span class="req">*</span></label>
+                <input type="date" id="confEarlyBird" name="earlyBird" required>
+                <span class="field-error" id="err-confEarlyBird" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="confCameraReadyDeadline">Camera-Ready Submission Deadline <span class="req">*</span></label>
+                <input type="date" id="confCameraReadyDeadline" name="cameraReadyDeadline" required>
+                <span class="field-error" id="err-confCameraReadyDeadline" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="confStartDate">Conference Start Date <span class="req">*</span></label>
+                <input type="date" id="confStartDate" name="conferenceStart" required>
+                <span class="field-error" id="err-confStartDate" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="confEndDate">Conference End Date <span class="req">*</span></label>
+                <input type="date" id="confEndDate" name="conferenceEnd" required>
+                <span class="field-error" id="err-confEndDate" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="form-actions" style="margin-top:1.75rem;">
+              <button class="btn btn--primary" type="submit" id="btnSubmitConfSettings">Save Conference Settings</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ROLE 2: TRACK CHAIR DASHBOARD VIEW                       -->
+    <!-- ======================================================== -->
+    <div id="trackChairContainer" hidden>
+      <!-- Track Chair KPIs -->
+      <div class="stats" id="tcStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
+
+      <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
+        <input type="search" id="tcSearch" placeholder="Search track papers by title, author, or ID" style="flex:1;min-width:240px;">
+        <select id="tcFilterStage">
+          <option value="">All Workflow Stages</option>
+          <option value="abstract_review">1. Pending Abstract Screening</option>
+          <option value="full_paper_due">2. Abstract Approved (Awaiting Paper)</option>
+          <option value="under_review">3. Full Paper Under Review</option>
+          <option value="ready_for_recommendation">4. Ready for Chair Recommendation</option>
+          <option value="decided">5. Decided</option>
+        </select>
+      </div>
+
+      <!-- Abstract-First Submissions Table -->
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width:110px;">ID</th>
+              <th style="min-width:200px;">Paper Title</th>
+              <th style="width:150px;">Corresponding Author</th>
+              <th style="width:115px;">Submission Date</th>
+              <th style="width:120px;">Abstract Status</th>
+              <th style="width:135px;">Reviewers</th>
+              <th style="width:235px;text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tcRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ROLE 3: REVIEWER DASHBOARD VIEW                          -->
+    <!-- ======================================================== -->
+    <div id="reviewerContainer" hidden>
+      <div class="stats" id="reviewerStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
+      
+      <p class="muted" style="max-width:50rem;margin-bottom:1.5rem;">
+        Welcome to your Reviewer Workspace. Papers are reviewed double-blind. You will see assignments for either <strong>Screening Only</strong> or comprehensive <strong>Formal Review</strong> according to Track Chair instructions.
+      </p>
+
+      <div class="grid-2" id="reviewerAssignmentsGrid"></div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ROLE 4: AUTHOR DASHBOARD VIEW                            -->
+    <!-- ======================================================== -->
+    <div id="authorContainer" hidden>
+      <!-- Author Overview Stats -->
+      <div class="stats" id="authorStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+        <div>
+          <h2 style="margin:0 0 0.25rem;">My Submitted Papers</h2>
+          <p class="muted" style="margin:0;">Track status, screening results, reviewer feedback, and upload revisions.</p>
+        </div>
+        <a href="/submit" class="btn btn--warm btn--sm">+ Submit New Abstract</a>
+      </div>
+
+      <div id="authorEmptyNotice" class="card" hidden style="text-align:center;padding:3rem 1.5rem;">
+        <h3>No Submissions Found</h3>
+        <p class="muted">You have not submitted an abstract to SITED 2027 yet.</p>
+        <a href="/submit" class="btn btn--warm" style="margin-top:1rem;">Submit Your First Abstract</a>
+      </div>
+
+      <div class="table-wrap" id="authorTableWrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width:110px;">ID</th>
+              <th style="min-width:240px;">Paper Title</th>
+              <th style="width:170px;">Track</th>
+              <th style="width:125px;">Status</th>
+              <th style="width:120px;">Registration Fee</th>
+              <th style="width:185px;text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="authorRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ======================================================== -->
+<!-- DIALOGS & MODALS                                         -->
+<!-- ======================================================== -->
+
+<!-- 1. Submission Detail Drawer (Admin & Track Chair) -->
+<dialog class="drawer" id="drawer" aria-labelledby="drawerTitle" style="max-width:54rem;">
+  <div class="dialog__head">
+    <div>
+      <span class="id-chip" id="drawerId"></span>
+      <h2 id="drawerTitle" style="margin:0.25rem 0 0;"></h2>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div class="dialog__body" id="drawerBody"></div>
+</dialog>
+
+<!-- 2. Screening Only Reviewer Modal -->
+<dialog class="modal" id="screeningModal" style="max-width:38rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div>
+      <span class="id-chip" id="screeningModalId"></span>
+      <h3 style="margin:0.25rem 0 0;">Screening Assessment</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <p class="muted small" style="margin-bottom:1.25rem;">Preliminary evaluation. Check scope, technical fit, and flag any early concerns.</p>
+  <div id="screeningNotice" class="notice notice--bad" hidden></div>
+  <form id="screeningForm">
+    <input type="hidden" id="screeningSubId">
+    <div class="field">
+      <span class="label">Screening Recommendation <span class="req">*</span></span>
+      <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.4rem;">
+        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;"><input type="radio" name="screeningRec" value="proceed" required> <strong>Proceed:</strong> Abstract/paper is within scope and technically sound.</label>
+        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;"><input type="radio" name="screeningRec" value="flag_issues"> <strong>Flag Issues:</strong> Requires author clarification or revisions.</label>
+        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;"><input type="radio" name="screeningRec" value="reject"> <strong>Reject:</strong> Out of scope or does not meet conference standards.</label>
+      </div>
+    </div>
+      <div class="field" style="margin-top:1rem;">
+      <label for="screeningComments">Screening Notes &amp; Observations <span class="req">*</span></label>
+      <textarea id="screeningComments" rows="5" required placeholder="Provide clear observations for the Track Chair..."></textarea>
+      <span class="field-error" id="err-screeningComments" aria-live="polite"></span>
+    </div>
+    <div class="form-actions" style="margin-top:1.25rem;">
+      <button class="btn btn--primary btn--full" type="submit">Submit Screening Result</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 3. Formal Peer Review Modal -->
+<dialog class="modal" id="reviewModal" aria-labelledby="reviewTitle" style="width:min(95vw, 48rem);max-height:90vh;border:none;border-radius:16px;box-shadow:0 24px 60px rgba(12,35,64,0.3);padding:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;margin:auto;">
+  <form id="reviewForm" method="dialog" novalidate>
+    <div class="dialog__head" style="display:flex;justify-content:space-between;align-items:flex-start;padding:1.5rem 2rem 1rem;border-bottom:1px solid var(--line);background:var(--tint);position:sticky;top:0;z-index:10;">
+      <div>
+        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.35rem;">
+          <span class="id-chip" id="reviewId"></span>
+          <span class="pill pill--info" id="reviewTrackChip" style="font-size:0.75rem;"></span>
+        </div>
+        <h3 id="reviewTitle" style="margin:0.25rem 0 0.25rem;font-size:1.25rem;color:var(--base);">Formal Academic Peer Review</h3>
+        <p id="reviewPaperTitle" class="muted small" style="margin:0;font-weight:500;"></p>
+        <span id="reviewDraftStatus" class="muted small" style="display:block;margin-top:0.25rem;"></span>
+      </div>
+      <button class="dialog__close" type="button" data-close aria-label="Close" style="font-size:1.75rem;background:none;border:none;cursor:pointer;color:var(--muted);">&times;</button>
+    </div>
+    <div class="dialog__body" style="padding:1.5rem 2rem;">
+      <div id="reviewNotice" class="notice notice--bad" role="alert" hidden style="margin-bottom:1rem;"></div>
+      <p class="muted small">Score each criterion from 1 (poor) to 10 (outstanding). Constructive comments are essential for academic review.</p>
+      
+      <div class="score-grid" id="scoreGrid" style="display:grid;grid-template-columns:1fr;gap:0.75rem;margin:1rem 0;"></div>
+      
+      <div class="field" style="margin-top:1.25rem;">
+        <label for="recSelect">Overall Editorial Recommendation <span class="req">*</span></label>
+        <select id="recSelect" name="recommendation" required style="width:100%;padding:0.6rem;border-radius:6px;border:1px solid var(--line);">
+          <option value="">Select recommendation...</option>
+          <option value="Accept">Accept (As-is or minor polish)</option>
+          <option value="Minor revision">Minor Revision (Address specific reviewer notes)</option>
+          <option value="Major revision">Major Revision (Substantial technical rework needed)</option>
+          <option value="Reject">Reject (Does not meet conference standards)</option>
+        </select>
+        <span class="field-error" id="err-recSelect" aria-live="polite"></span>
+      </div>
+
+      <div class="field" style="margin-top:1.25rem;">
+        <label for="strengths">Key Strengths</label>
+        <textarea id="strengths" name="strengths" rows="3" placeholder="Highlight the paper's original contributions, strong methodology, or practical impact..."></textarea>
+      </div>
+
+      <div class="field" style="margin-top:1.25rem;">
+        <label for="weaknesses">Areas for Improvement / Weaknesses</label>
+        <textarea id="weaknesses" name="weaknesses" rows="3" placeholder="Point out methodological gaps, missing references, or clarity issues..."></textarea>
+      </div>
+
+      <div class="field" style="margin-top:1.25rem;">
+        <label for="comments">Constructive Comments for the Authors <span class="req">*</span></label>
+        <textarea id="comments" name="comments" rows="6" maxlength="6000" required placeholder="Detailed feedback for the authors to improve the manuscript..."></textarea>
+        <p class="hint">Authors see this feedback upon decision release. Minimum 30 characters for final submission. Your identity remains confidential.</p>
+        <span class="field-error" id="err-comments" aria-live="polite"></span>
+      </div>
+
+      <div class="field" style="margin-top:1.25rem;">
+        <label for="confidential">Confidential Comments for Track Chair &amp; Committee</label>
+        <textarea id="confidential" name="confidential" rows="3" maxlength="3000" placeholder="Internal editorial notes (NOT shared with authors)..."></textarea>
+      </div>
+
+      <div class="form-actions" style="margin-top:1.75rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+        <button class="btn btn--primary" type="submit" id="reviewSubmit">Submit Formal Review</button>
+        <button class="btn btn--ghost" type="button" id="reviewSaveDraft">Save Draft</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- 4. Track Chair Assign Reviewer Modal -->
+<dialog class="modal" id="assignReviewerModal" style="max-width:34rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div>
+      <span class="id-chip" id="assignModalSubId"></span>
+      <h3 style="margin:0.25rem 0 0;">Assign Reviewer</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="assignNotice" class="notice notice--bad" hidden></div>
+  <form id="assignReviewerForm" novalidate>
+    <div class="field">
+      <label for="assignReviewerSelect">Select Reviewer <span class="req">*</span></label>
+      <select id="assignReviewerSelect" required style="width:100%;"></select>
+      <span class="field-error" id="err-assignReviewerSelect" aria-live="polite"></span>
+    </div>
+
+    <div class="field" style="margin-top:1rem;">
+      <span class="label">Assignment Work Type <span class="req">*</span></span>
+      <div style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.4rem;">
+        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+          <input type="radio" name="assignWorkType" value="screening_only">
+          <span><strong>Type 1: Screening Only</strong> (Preliminary scope check &amp; recommendation)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+          <input type="radio" name="assignWorkType" value="formal_review" checked>
+          <span><strong>Type 2: Formal Review</strong> (Full academic 5-criteria evaluation)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:1rem;">
+      <label for="assignDeadline">Review Deadline</label>
+      <input type="date" id="assignDeadline" value="%%ISO_PAPER_DECISIONS%%">
+    </div>
+
+    <div class="field" style="margin-top:1rem;">
+      <label for="assignInstructions">Special Instructions for Reviewer</label>
+      <textarea id="assignInstructions" rows="3" placeholder="Optional notes for this reviewer..."></textarea>
+    </div>
+
+    <div class="form-actions" style="margin-top:1.5rem;">
+      <button class="btn btn--primary btn--full" type="submit" id="btnConfirmAssignment">Confirm Assignment</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 5. Author Paper Tracking & Upload Drawer -->
+<dialog class="drawer" id="authorDrawer" style="max-width:44rem;">
+  <div class="dialog__head">
+    <div>
+      <span class="id-chip" id="authorDrawerId"></span>
+      <h2 id="authorDrawerTitle" style="margin:0.25rem 0 0;">Paper Status &amp; Timeline</h2>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div class="dialog__body" id="authorDrawerBody"></div>
+</dialog>
+
+<!-- 6. Notifications Modal -->
+<dialog class="modal" id="notifModal" style="max-width:32rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h3 style="margin:0;">Notifications</h3>
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+      <button type="button" class="btn-link small" id="btnMarkAllNotifsRead">Mark all read</button>
+      <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+    </div>
+  </div>
+  <div id="notifList" style="display:flex;flex-direction:column;gap:0.75rem;max-height:24rem;overflow-y:auto;"></div>
+</dialog>
+
+<!-- 7. Profile & Security Modal -->
+<dialog class="modal" id="profileModal" style="max-width:38rem;padding:2rem;border-radius:12px;border:none;box-shadow:0 16px 48px rgba(0,0,0,0.25);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;border-bottom:1px solid var(--line);padding-bottom:1rem;">
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <div id="profAvatarWrap" style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.25rem;border:2px solid var(--blue-light);flex-shrink:0;">
+        <img id="profAvatarImg" src="" alt="" style="width:100%;height:100%;object-fit:cover;display:none;">
+        <span id="profAvatarInitials">U</span>
+      </div>
+      <div>
+        <h3 style="margin:0;font-size:1.25rem;" id="profHeadingName">User Profile</h3>
+        <p class="muted small" style="margin:0.15rem 0 0;"><span id="profRoleBadge" class="pill pill--info small">Author</span> &middot; <code id="profUsernameCode">username</code></p>
+      </div>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  
+  <div id="profileNotice" class="notice notice--ok" hidden style="margin-bottom:1rem;"></div>
+
+  <!-- Profile Picture Upload / Change Section -->
+  <div style="background:var(--tint);padding:0.9rem 1rem;border-radius:8px;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+    <div>
+      <strong style="font-size:0.9rem;display:block;">Profile Picture</strong>
+      <span class="muted small">Upload a professional headshot (.jpg, .png, .webp, max 5MB).</span>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;">
+      <input type="file" id="profAvatarInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      <button type="button" class="btn btn--ghost btn--sm" id="btnUploadAvatar">Change Photo</button>
+      <button type="button" class="btn btn--ghost btn--sm" id="btnRemoveAvatar" style="color:var(--red);display:none;">Remove</button>
+    </div>
+  </div>
+
+  <form id="profileForm" novalidate>
+    <div class="form-row">
+      <div class="field" style="max-width:7.5rem;">
+        <label for="profTitle">Title</label>
+        <input type="text" id="profTitle" placeholder="Dr. / Prof.">
+      </div>
+      <div class="field">
+        <label for="profName">Full Name <span class="req">*</span></label>
+        <input type="text" id="profName" required>
+        <span class="field-error" id="err-profName" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="profEmail">Email Address <span class="req">*</span></label>
+      <input type="email" id="profEmail" required>
+      <span class="field-error" id="err-profEmail" aria-live="polite"></span>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="profAffiliation">Affiliation / Organization</label>
+        <input type="text" id="profAffiliation" placeholder="e.g. PTUT Lahore">
+      </div>
+      <div class="field">
+        <label for="profDepartment">Department</label>
+        <input type="text" id="profDepartment" placeholder="e.g. Computer Science">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="profCountry">Country</label>
+        <input type="text" id="profCountry" value="Pakistan">
+      </div>
+      <div class="field">
+        <label for="profScholarUrl">Google Scholar / Research Profile</label>
+        <input type="url" id="profScholarUrl" placeholder="https://scholar.google.com/citations?user=...">
+      </div>
+    </div>
+
+    <div class="field" id="profAssignedTracksWrap" hidden style="margin-top:0.25rem;">
+      <label class="small muted">Appointed Conference Track(s)</label>
+      <div id="profAssignedTracksList" style="margin-top:0.25rem;"></div>
+    </div>
+
+    <div class="form-actions" style="margin-top:1.25rem;display:flex;justify-content:flex-end;">
+      <button class="btn btn--primary" type="submit" id="btnSaveProfile">Save Profile Changes</button>
+    </div>
+  </form>
+
+  <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line);">
+    <h4 style="margin:0 0 0.75rem;">Change Password</h4>
+    <div id="passwordNotice" class="notice notice--ok" hidden style="margin-bottom:0.75rem;"></div>
+    <form id="changePasswordForm" novalidate>
+      <div class="field">
+        <label for="oldPassword">Current Password <span class="req">*</span></label>
+        <input type="password" id="oldPassword" required autocomplete="current-password">
+        <span class="field-error" id="err-oldPassword" aria-live="polite"></span>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="newPassword">New Password <span class="req">*</span></label>
+          <input type="password" id="newPassword" required minlength="6" placeholder="Min. 6 characters" autocomplete="new-password">
+          <span class="field-error" id="err-newPassword" aria-live="polite"></span>
+        </div>
+        <div class="field">
+          <label for="confirmNewPassword">Confirm New Password <span class="req">*</span></label>
+          <input type="password" id="confirmNewPassword" required minlength="6" placeholder="Re-enter password" autocomplete="new-password">
+          <span class="field-error" id="err-confirmNewPassword" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="form-actions" style="margin-top:1rem;">
+        <button class="btn btn--warm" type="submit" id="btnUpdatePassword">Update Password</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- 8. Admin Add User Modal -->
+<dialog class="modal" id="addUserModal" style="max-width:34rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h3 style="margin:0;" id="addUserModalTitle">Add New User Account</h3>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="addUserNotice" class="notice notice--bad" hidden></div>
+  <form id="addUserForm" novalidate>
+    <div class="form-row">
+      <div class="field">
+        <label for="newUsername">Username <span class="req">*</span></label>
+        <input type="text" id="newUsername" required placeholder="e.g. chair_mech">
+        <span class="field-error" id="err-newUsername" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="newUserRole">User Role <span class="req">*</span></label>
+        <select id="newUserRole" required>
+          <option value="author">Author</option>
+          <option value="track_chair">Track Chair</option>
+          <option value="reviewer">Reviewer</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="newUserName">Full Name <span class="req">*</span></label>
+      <input type="text" id="newUserName" required placeholder="e.g. Prof. Dr. Example">
+      <span class="field-error" id="err-newUserName" aria-live="polite"></span>
+    </div>
+    <div class="field">
+      <label for="newUserEmail">Email Address <span class="req">*</span></label>
+      <input type="email" id="newUserEmail" required placeholder="user@ptut.edu.pk">
+      <span class="field-error" id="err-newUserEmail" aria-live="polite"></span>
+    </div>
+    <div class="field">
+      <label for="newUserPassword">Password <span class="req">*</span></label>
+      <input type="password" id="newUserPassword" required minlength="6" placeholder="Min. 6 characters">
+      <span class="field-error" id="err-newUserPassword" aria-live="polite"></span>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="newUserAffiliation">Affiliation</label>
+        <input type="text" id="newUserAffiliation" value="PTUT Lahore">
+      </div>
+      <div class="field">
+        <label for="newUserDept">Department</label>
+        <input type="text" id="newUserDept">
+      </div>
+    </div>
+    <div class="field" id="userTrackField">
+      <label for="newUserTracks">Assigned Conference Track</label>
+      <select id="newUserTracks" style="width:100%;"></select>
+    </div>
+    <div class="form-actions" style="margin-top:1.5rem;">
+      <button class="btn btn--primary btn--full" type="submit">Create User Account</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 8b. Admin Delete User Confirmation Modal -->
+<dialog class="modal" id="deleteUserModal" style="max-width:30rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+    <h3 style="margin:0;color:var(--red);">Delete User Account</h3>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <p class="muted small" style="margin:0 0 1rem;">This permanently removes the account from the portal and revokes access. This action cannot be undone.</p>
+  <div id="deleteUserSummary" style="background:var(--tint);border:1px solid var(--line);border-radius:8px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.9rem;"></div>
+  <div id="deleteUserNotice" class="notice notice--bad" hidden style="margin-bottom:1rem;"></div>
+  <div class="form-actions" style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.25rem;">
+    <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+    <button type="button" class="btn btn--primary" id="btnConfirmDeleteUser" style="background:var(--red);border-color:var(--red);">Delete User</button>
+  </div>
+</dialog>
+
+<!-- 9. Admin Add Track Modal -->
+<dialog class="modal" id="addTrackModal" style="max-width:38rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h3 style="margin:0;" id="trackModalHeading">Add Conference Track</h3>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="addTrackNotice" class="notice notice--bad" hidden></div>
+  <form id="addTrackForm">
+    <input type="hidden" id="editTrackId" value="">
+    <div class="form-row">
+      <div class="field" style="max-width:6rem;">
+        <label for="trackNo">Track No</label>
+        <input type="text" id="trackNo" placeholder="11">
+      </div>
+      <div class="field">
+        <label for="trackTitle">Track Title <span class="req">*</span></label>
+        <input type="text" id="trackTitle" required placeholder="e.g. Biomedical &amp; Healthcare Engineering">
+        <span class="field-error" id="err-trackTitle" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="trackChairName">Track Chair Name</label>
+        <input type="text" id="trackChairName" placeholder="e.g. Dr. Ayesha Khan">
+      </div>
+      <div class="field">
+        <label for="trackChairUser">Assigned Chair User Account</label>
+        <select id="trackChairUser"></select>
+      </div>
+    </div>
+    <div class="field" style="background:var(--tint);padding:1rem;border-radius:8px;border:1px dashed var(--line);margin:1rem 0;">
+      <label style="font-weight:600;display:block;margin-bottom:0.5rem;">Track Picture / Theme Banner</label>
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <div id="trackImgPreviewWrap" style="width:100px;height:65px;border-radius:6px;overflow:hidden;background:#e2e8f0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);">
+          <img id="trackImgPreview" src="" alt="Preview" style="width:100%;height:100%;object-fit:cover;display:none;">
+          <span id="trackImgPlaceholder" class="muted small" style="text-align:center;padding:0.25rem;">No Picture</span>
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <input type="file" id="trackImgFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="font-size:0.85rem;">
+          <p class="hint" style="margin:0.25rem 0 0;font-size:0.8rem;">Supports JPG, PNG, WebP (Max 10MB). Changes appear across all track listings.</p>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" id="btnRemoveTrackImg" style="color:var(--red);display:none;">Remove Picture</button>
+      </div>
+      <input type="hidden" id="currentTrackImgUrl" value="">
+    </div>
+    <div class="field">
+      <label for="trackSummary">One-line Summary</label>
+      <input type="text" id="trackSummary" placeholder="Summary for cards and listings...">
+    </div>
+    <div class="field">
+      <label for="trackOverview">Detailed Scope Overview</label>
+      <textarea id="trackOverview" rows="3" placeholder="Full scope of track..."></textarea>
+    </div>
+    <div class="field">
+      <label for="trackTopics">Topics (one per line)</label>
+      <textarea id="trackTopics" rows="4" placeholder="Topic 1&#10;Topic 2&#10;Topic 3..."></textarea>
+    </div>
+    <div class="form-actions" style="margin-top:1.5rem;">
+      <button class="btn btn--primary btn--full" type="submit" id="btnSaveTrack">Save Track</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 10. Chatbot Admin Modals -->
+<dialog class="modal" id="cbUploadModal" style="max-width:34rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h3 style="margin:0;">Upload Knowledge Document</h3>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="cbUploadNotice" class="notice notice--bad" hidden></div>
+  <form id="cbUploadForm">
+    <div class="field">
+      <label for="cbUploadFile">Select File (.docx, .pdf, .txt, .md) <span class="req">*</span></label>
+      <input type="file" id="cbUploadFile" accept=".docx,.pdf,.txt,.md" required>
+    </div>
+    <div class="field" style="margin-top:0.75rem;">
+      <label for="cbUploadDocTitle">Document Title <span class="req">*</span></label>
+      <input type="text" id="cbUploadDocTitle" required placeholder="e.g. Venue &amp; Travel Guidelines">
+    </div>
+    <div class="form-row" style="margin-top:0.75rem;">
+      <div class="field">
+        <label for="cbUploadCategory">Category</label>
+        <select id="cbUploadCategory">
+          <option value="Guidelines">Guidelines</option>
+          <option value="Tracks">Tracks</option>
+          <option value="Dates &amp; Fees">Dates &amp; Fees</option>
+          <option value="Venue &amp; Travel">Venue &amp; Travel</option>
+          <option value="FAQ">FAQ</option>
+          <option value="General">General</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cbUploadPriority">Priority (1-10)</label>
+        <input type="number" id="cbUploadPriority" min="1" max="10" value="5">
+      </div>
+    </div>
+    <div class="form-actions" style="margin-top:1.5rem;">
+      <button class="btn btn--primary btn--full" type="submit" id="cbUploadSubmitBtn">Ingest &amp; Index</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="cbUrlModal" style="max-width:34rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h3 style="margin:0;">Add Web URL Source</h3>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="cbUrlNotice" class="notice notice--bad" hidden></div>
+  <form id="cbUrlForm">
+    <div class="field">
+      <label for="cbUrlInput">Web URL <span class="req">*</span></label>
+      <input type="url" id="cbUrlInput" required placeholder="https://ptut.edu.pk/sited2027/info">
+    </div>
+    <div class="field" style="margin-top:0.75rem;">
+      <label for="cbUrlDocTitle">Title <span class="req">*</span></label>
+      <input type="text" id="cbUrlDocTitle" required placeholder="e.g. Official University Notice">
+    </div>
+    <div class="form-row" style="margin-top:0.75rem;">
+      <div class="field">
+        <label for="cbUrlCategory">Category</label>
+        <select id="cbUrlCategory">
+          <option value="General">General</option>
+          <option value="Guidelines">Guidelines</option>
+          <option value="Venue &amp; Travel">Venue &amp; Travel</option>
+          <option value="FAQ">FAQ</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cbUrlPriority">Priority (1-10)</label>
+        <input type="number" id="cbUrlPriority" min="1" max="10" value="5">
+      </div>
+    </div>
+    <div class="form-actions" style="margin-top:1.5rem;">
+      <button class="btn btn--primary btn--full" type="submit" id="cbUrlSubmitBtn">Fetch &amp; Index</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="cbChunksModal" style="max-width:44rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div>
+      <span class="id-chip" id="cbChunksId"></span>
+      <h3 style="margin:0.25rem 0 0;" id="cbChunksTitle">Document Vector Chunks</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="cbChunksBody" style="max-height:26rem;overflow-y:auto;display:flex;flex-direction:column;gap:0.75rem;"></div>
+</dialog>
+
+<dialog class="modal" id="cbConvModal" style="max-width:44rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h3 style="margin:0;">Conversation Inspection &amp; Audit</h3>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="cbConvBody" style="max-height:28rem;overflow-y:auto;"></div>
+</dialog>
+
+<!-- 11. Edit AI Provider Modal -->
+<dialog class="modal" id="cbEditProviderModal" style="max-width:36rem;padding:2rem;border-radius:12px;border:none;box-shadow:0 16px 48px rgba(0,0,0,0.25);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div>
+      <span class="id-chip" id="editProviderChip">AI Provider</span>
+      <h3 style="margin:0.25rem 0 0;" id="cbProviderModalTitle">Configure AI Provider</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="cbEditProviderNotice" class="notice notice--bad" hidden style="margin-bottom:1rem;"></div>
+  <form id="cbEditProviderForm">
+    <input type="hidden" id="editProviderId" value="">
+    <div class="form-row">
+      <div class="field">
+        <label for="editProviderName">Provider Name <span class="req">*</span></label>
+        <input type="text" id="editProviderName" required>
+      </div>
+      <div class="field" style="max-width:7.5rem;">
+        <label for="editProviderPriority">Priority <span class="req">*</span></label>
+        <input type="number" id="editProviderPriority" min="1" max="10" required>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:0.75rem;">
+      <label for="editProviderModelSelect">AI Model Selection <span class="req">*</span></label>
+      <select id="editProviderModelSelect" style="width:100%;margin-bottom:0.5rem;"></select>
+      <div id="customModelField" style="margin-top:0.35rem;">
+        <label for="editProviderModelCustom" class="small muted">Custom Model Identifier</label>
+        <input type="text" id="editProviderModelCustom" placeholder="e.g. x-ai/grok-2, mistral-large-latest, etc.">
+      </div>
+      <p class="hint">Select a tested model from the list or enter a custom model identifier.</p>
+    </div>
+
+    <div class="field" style="margin-top:0.75rem;">
+      <label for="editProviderApiKey">API Key</label>
+      <div style="position:relative;display:flex;align-items:center;">
+        <input type="password" id="editProviderApiKey" placeholder="Enter new API key or leave blank to keep existing" autocomplete="new-password" style="width:100%;">
+        <button type="button" id="btnToggleApiKeyVisibility" class="btn-link" style="position:absolute;right:0.75rem;background:none;border:none;cursor:pointer;color:var(--muted);font-size:0.8rem;">Show</button>
+      </div>
+      <p class="hint" id="editProviderKeyHint">Status: <span id="editProviderKeyMasked" class="pill pill--ok small">Configured</span>. Stored securely and masked in the UI.</p>
+    </div>
+
+    <div class="field" style="margin-top:0.75rem;">
+      <label for="editProviderBaseUrl">API Base URL <span class="req">*</span></label>
+      <input type="url" id="editProviderBaseUrl" required placeholder="https://api.openai.com/v1">
+      <p class="hint">Standard OpenAI-compatible completions endpoint base URL.</p>
+    </div>
+
+    <div class="field" style="margin-top:1rem;background:var(--tint);padding:0.75rem 1rem;border-radius:6px;">
+      <label class="check" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0;">
+        <input type="checkbox" id="editProviderEnabled">
+        <strong>Enable this provider for active chatbot inference</strong>
+      </label>
+    </div>
+
+    <div id="cbTestResultBox" class="notice" hidden style="margin-top:1rem;"></div>
+
+    <div class="form-actions" style="margin-top:1.5rem;display:flex;gap:0.75rem;justify-content:space-between;align-items:center;">
+      <button class="btn btn--ghost" type="button" id="btnTestProvider">
+        <span>⚡ Test Live Connection</span>
+      </button>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn btn--ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary" type="submit" id="btnSaveProvider">Save Configuration</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- @footer -->
+</body>
+</html>

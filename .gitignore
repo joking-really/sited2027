@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Sensitive / runtime data files
+data/ai_config.json
+data/smtp_oauth.json
+data/users.json
+data/deleted_default_users.json
+data/activity_logs.json
+data/chatbot_conversations.json
+data/contact_queries.json
+data/notifications.json
+data/submissions.json
+
+# Uploaded user files
+uploads/*
+!uploads/.gitkeep
+
+# Local caches, logs, and temp files
+graphify-out/
+*.log
+*.tmp
+.DS_Store

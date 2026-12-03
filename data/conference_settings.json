@@ -1,0 +1,21 @@
+{
+  "conferenceName": "SITED 2027",
+  "fullTitle": "1st International Conference on Science, Innovation, Technology, Engineering and Development",
+  "acronym": "SITED 2027",
+  "organizer": "Punjab Tianjin University of Technology (PTUT), Lahore, Pakistan",
+  "venue": "Punjab Tianjin University of Technology, Main Campus, Township, Lahore",
+  "contactEmail": "sited@ptut.edu.pk",
+  "contactPhone": "+92 42 9933 2438 (Ext. 304)",
+  "dates": {
+    "abstractDeadline": "2026-12-31",
+    "abstractDecisions": "2027-01-07",
+    "fullPaperDeadline": "2027-01-31",
+    "earlyBird": "2027-02-10",
+    "paperDecisions": "2027-02-14",
+    "cameraReadyDeadline": "2027-02-27",
+    "onsiteRegistration": "2027-04-08",
+    "conferenceStart": "2027-04-08",
+    "conferenceEnd": "2027-04-09"
+  },
+  "updatedAt": "2026-11-25T00:00:00.000Z"
+}
