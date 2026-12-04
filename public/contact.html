@@ -16,13 +16,14 @@
     <section class="page-hero">
       <div class="wrap">
         <p class="crumbs"><a href="/">Home</a> / Contact</p>
-        <h1>Contact us</h1>
-        <p>Please include your Submission ID in all correspondence.</p>
+        <h1>%%CONTACT_HERO_TITLE%%</h1>
+        <p>%%CONTACT_HERO_SUBTITLE%%</p>
       </div>
     </section>
 
     <section class="section">
       <div class="wrap split">
+        <!-- @site:contact-secretariat:start -->
         <div class="card secretariat">
           <h2>SITED Secretariat</h2>
           <address>
@@ -38,18 +39,21 @@
           </dl>
           <a class="btn btn--primary" href="/tracker">Track a paper</a>
         </div>
-        <iframe class="map-frame map-frame--tall" title="Map of Punjab Tianjin University of Technology, Township, Lahore" loading="lazy"
+        <iframe class="map-frame map-frame--tall"
+          title="Map of Punjab Tianjin University of Technology, Township, Lahore" loading="lazy"
           referrerpolicy="no-referrer-when-downgrade"
           src="https://maps.google.com/maps?q=Punjab%20Tianjin%20University%20of%20Technology%2C%20Sector%20C-II%2C%20Township%2C%20Lahore&amp;z=16&amp;output=embed"></iframe>
+        <!-- @site:contact-secretariat:end -->
       </div>
     </section>
 
     <section class="section section--alt">
       <div class="wrap">
         <div class="section__head">
-          <h2>Organisers</h2>
+          <h2>%%CONTACT_ORGANIZERS_HEADING%%</h2>
         </div>
         <div class="people">
+          <!-- @site:contact-organisers:start -->
           <article class="card card--hover contact-card">
             <h3>Prof. Dr. Muhammad Usman Rashid</h3>
             <p class="person__role">Conference Chair</p>
@@ -125,6 +129,7 @@
                 <use href="#i-phone" />
               </svg>+92 42 9933 2438, Ext. 304</a>
           </article>
+          <!-- @site:contact-organisers:end -->
         </div>
       </div>
     </section>
@@ -132,31 +137,35 @@
     <section class="section" id="send-query">
       <div class="wrap">
         <div class="card contact-query-card">
-          <h2>Send Us a Query</h2>
-          <p class="muted contact-query-card__intro">Have a question, lost your Submission ID, or need to correct a submitted detail? Write to us below.</p>
+          <h2>%%QUERY_SECTION_TITLE%%</h2>
+          <p class="muted contact-query-card__intro">%%QUERY_SECTION_INTRO%%</p>
           <div id="queryNotice" class="notice" role="alert" hidden style="margin-bottom:1.1rem;"></div>
           <form id="contactQueryForm" novalidate>
             <div class="form-row">
               <div class="field">
                 <label for="queryName">Full Name <span class="req">*</span></label>
-                <input type="text" id="queryName" name="name" required maxlength="120" autocomplete="name" placeholder="Dr. / Mr. / Ms. Full Name">
+                <input type="text" id="queryName" name="name" required maxlength="120" autocomplete="name"
+                  placeholder="Dr. / Mr. / Ms. Full Name">
                 <span class="field-error" id="err-queryName" aria-live="polite"></span>
               </div>
               <div class="field">
                 <label for="queryEmail">Email Address <span class="req">*</span></label>
-                <input type="email" id="queryEmail" name="email" required maxlength="254" autocomplete="email" placeholder="author@university.edu.pk">
+                <input type="email" id="queryEmail" name="email" required maxlength="254" autocomplete="email"
+                  placeholder="author@university.edu.pk">
                 <span class="field-error" id="err-queryEmail" aria-live="polite"></span>
               </div>
             </div>
             <div class="form-row">
               <div class="field">
                 <label for="querySubmissionId">Submission ID (Optional)</label>
-                <input type="text" id="querySubmissionId" name="submissionId" maxlength="40" autocomplete="off" spellcheck="false" placeholder="e.g. SITED27-0016">
+                <input type="text" id="querySubmissionId" name="submissionId" maxlength="40" autocomplete="off"
+                  spellcheck="false" placeholder="e.g. SITED27-0016">
               </div>
               <div class="field">
                 <label for="queryCategory">Inquiry Category <span class="req">*</span></label>
                 <select id="queryCategory" name="category" required>
-                  <option value="Lost Submission ID / Correction in Submitted Paper">Lost Submission ID / Correction in Submitted Paper</option>
+                  <option value="Lost Submission ID / Correction in Submitted Paper">Lost Submission ID / Correction in
+                    Submitted Paper</option>
                   <option value="Abstract / Full Paper Submission">Abstract / Full Paper Submission</option>
                   <option value="Peer Review &amp; Decisions">Peer Review &amp; Decisions</option>
                   <option value="Registration &amp; Fee Payment">Registration &amp; Fee Payment</option>
@@ -169,7 +178,8 @@
             </div>
             <div class="field">
               <label for="queryMessage">Your Message / Query <span class="req">*</span></label>
-              <textarea id="queryMessage" name="message" rows="5" required maxlength="3000" placeholder="Describe your question, correction needed, or issue in detail..."></textarea>
+              <textarea id="queryMessage" name="message" rows="5" required maxlength="3000"
+                placeholder="Describe your question, correction needed, or issue in detail..."></textarea>
               <span class="field-error" id="err-queryMessage" aria-live="polite"></span>
             </div>
             <div class="form-actions" style="margin-top:0.5rem;">

@@ -188,17 +188,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       </div>`).join('')).join('')}</section>`;
   }
 
+  const stripLeadingSlash = val => String(val || '').replace(/^[\\/]+\s*/, '');
+
   function render(view) {
     current = view;
     const [tone, text] = GUIDANCE[view.status];
     const fee = FEE_STATUS[view.fee.status];
+    const presentationText = [view.format, (view.mode || '').toLowerCase()].filter(Boolean).join(', ');
     result.innerHTML = `
       <article class="card">
         <div class="paper-head">
           <div>
             <span class="id-chip">${e(view.id)}</span>
-            <h2>${e(view.title)}</h2>
-            <p class="meta-line"><span>${e(view.theme)}</span><span>${e(view.paperType)}</span><span>${e(view.format)}, ${e(view.mode.toLowerCase())}</span></p>
+            <h2>${e(stripLeadingSlash(view.title))}</h2>
+            <p class="meta-line">
+              <span class="pill pill--info">${e(stripLeadingSlash(view.theme))}</span>
+              <span class="pill pill--info">${e(stripLeadingSlash(view.paperType))}</span>
+              ${presentationText ? `<span class="pill pill--info">${e(presentationText)}</span>` : ''}
+            </p>
           </div>
           ${pill(view.label, view.tone)}
         </div>

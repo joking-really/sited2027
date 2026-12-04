@@ -2,7 +2,8 @@
   <div class="wrap site-footer__grid">
     <div>
       <span class="wordmark">%%CONFERENCE_NAME%%</span>
-      <p>1st International Conference on Science, Innovation, Technology, Engineering and Development. %%DATE_CONFERENCE_RANGE%%, PTUT Lahore.</p>
+      <p>%%CONFERENCE_FULL_TITLE%%.
+        %%DATE_CONFERENCE_RANGE%%, %%SHORT_LOCATION%%.</p>
     </div>
     <div>
       <h2>For authors</h2>
@@ -29,23 +30,21 @@
       <address>
         <span><svg class="icon">
             <use href="#i-pin" />
-          </svg>Punjab Tianjin University of Technology, Civil Defence Road, Block 1, Sector C-II, Township, Lahore
-          54770</span>
+          </svg>%%FOOTER_ADDRESS%%</span>
         <span>
           <svg class="icon">
             <use href="#i-mail" />
           </svg>
-          <a href="mailto:sited@ptut.edu.pk">sited@ptut.edu.pk</a>
+          <a href="mailto:%%CONTACT_EMAIL%%">%%CONTACT_EMAIL%%</a>
         </span>
         <span><svg class="icon">
             <use href="#i-phone" />
-          </svg><a href="tel:+924299332438">+92 42 9933 2438</a>&nbsp;(Ext. 304)</span>
+          </svg><a href="tel:%%CONTACT_PHONE_HREF%%">%%CONTACT_PHONE_DISPLAY%%</a>&nbsp;%%FOOTER_PHONE_EXT%%</span>
       </address>
     </div>
   </div>
   <div class="wrap site-footer__base">
-    <p>&copy; 2026 Punjab Tianjin University of Technology, Lahore.</p>
-    <p class="site-footer__credit"><b>Developed and maintained by Academic Support and Training Center. <a
-          href="https://astc.ptut.edu.pk">(ASTC)</a></b></p>
+    <p>%%FOOTER_COPYRIGHT%%</p>
+    <p class="site-footer__credit">%%FOOTER_CREDIT_HTML%%</p>
   </div>
 </footer>

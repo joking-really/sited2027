@@ -51,7 +51,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const profileModal = document.getElementById('profileModal');
   const addUserModal = document.getElementById('addUserModal');
   const deleteUserModal = document.getElementById('deleteUserModal');
+  const editUserModal = document.getElementById('editUserModal');
   const addTrackModal = document.getElementById('addTrackModal');
+  const committeeModal = document.getElementById('committeeModal');
+  const deleteCommitteeModal = document.getElementById('deleteCommitteeModal');
+  const queryDetailModal = document.getElementById('queryDetailModal');
   const cbUploadModal = document.getElementById('cbUploadModal');
   const cbUrlModal = document.getElementById('cbUrlModal');
   const cbChunksModal = document.getElementById('cbChunksModal');
@@ -63,7 +67,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let items = [];
   let reviewers = [];
   const initialParams = new URLSearchParams(window.location.search);
-  const ALLOWED_ADMIN_TABS = new Set(['submissions', 'overview', 'users', 'tracks', 'logs', 'queries', 'chatbot', 'settings']);
+  const ALLOWED_ADMIN_TABS = new Set(['submissions', 'overview', 'users', 'tracks', 'committee', 'logs', 'queries', 'chatbot', 'settings', 'content']);
   const requestedAdminTab = (initialParams.get('tab') || '').trim();
   let activeAdminTab = ALLOWED_ADMIN_TABS.has(requestedAdminTab) ? requestedAdminTab : 'submissions';
   let pendingOAuthFeedback = ['success', 'error'].includes(initialParams.get('oauth') || '')
@@ -150,16 +154,21 @@ document.addEventListener('DOMContentLoaded', async () => {
           await loadAdminUsers();
         } else if (activeAdminTab === 'tracks') {
           await loadAdminTracks();
+        } else if (activeAdminTab === 'committee') {
+          await loadAdminCommittee();
         } else if (activeAdminTab === 'logs') {
           await loadActivityLogs();
         } else if (activeAdminTab === 'queries') {
           await loadContactQueries();
+        } else if (activeAdminTab === 'content') {
+          await loadSiteContent();
         } else if (activeAdminTab === 'submissions') {
           renderAdminSubmissionsRows();
           if (drawer && drawer.open && openId) {
             openAdminDrawer(openId);
           }
         }
+        await refreshOpenQueriesBadge().catch(() => { });
       }
 
       refreshBtn.innerHTML = `
@@ -184,8 +193,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog')?.close()));
   const allDialogs = [
     drawer, screeningModal, reviewModal, assignReviewerModal,
-    authorDrawer, notifModal, profileModal, addUserModal, deleteUserModal,
-    addTrackModal, cbUploadModal, cbUrlModal, cbChunksModal, cbConvModal, cbEditProviderModal
+    authorDrawer, notifModal, profileModal, addUserModal, deleteUserModal, editUserModal,
+    addTrackModal, committeeModal, deleteCommitteeModal, queryDetailModal,
+    cbUploadModal, cbUrlModal, cbChunksModal, cbConvModal, cbEditProviderModal
   ].filter(Boolean);
   for (const dialog of allDialogs) {
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
@@ -524,6 +534,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   let adminTabsSetup = false;
   let adminUsersCache = [];
   let adminTracksCache = [];
+  let adminCommitteeCache = [];
+  let adminQueriesCache = [];
+  let activeQueryId = null;
 
   function renderAdmin() {
     document.getElementById('dashTitle').textContent = 'Conference Administration';
@@ -535,6 +548,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     setupAdminTabsNav();
     switchAdminTab(activeAdminTab);
+    refreshOpenQueriesBadge();
   }
 
   function setupAdminTabsNav() {
@@ -748,12 +762,358 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     });
 
+    // Edit user form
+    document.getElementById('editUserForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      clearFieldErrors(event.currentTarget);
+      const nBox = document.getElementById('editUserNotice');
+      const saveBtn = document.getElementById('btnSaveEditUser');
+      if (nBox) nBox.hidden = true;
+
+      const origUsername = document.getElementById('editUserOrigUsername').value.trim();
+      const username = document.getElementById('editUserUsername').value.trim();
+      const name = document.getElementById('editUserName').value.trim();
+      const email = document.getElementById('editUserEmail').value.trim();
+      const password = document.getElementById('editUserPassword').value;
+
+      let hasErr = false;
+      if (!username) { showFieldError('editUserUsername', 'Username is required.'); hasErr = true; }
+      if (!name) { showFieldError('editUserName', 'Full name is required.'); hasErr = true; }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showFieldError('editUserEmail', 'Valid email is required.'); hasErr = true; }
+      if (password && password.length < 6) { showFieldError('editUserPassword', 'Password must be at least 6 characters.'); hasErr = true; }
+      if (hasErr) {
+        if (nBox) {
+          nBox.textContent = 'Please fix the highlighted fields.';
+          nBox.hidden = false;
+        }
+        return;
+      }
+
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+      }
+
+      try {
+        const selectedTrack = document.getElementById('editUserTracks').value;
+        const body = {
+          username,
+          role: document.getElementById('editUserRole').value,
+          title: document.getElementById('editUserTitle').value.trim(),
+          name,
+          email,
+          affiliation: document.getElementById('editUserAffiliation').value.trim(),
+          department: document.getElementById('editUserDept').value.trim(),
+          country: document.getElementById('editUserCountry').value.trim(),
+          scholarUrl: document.getElementById('editUserScholarUrl').value.trim(),
+          tracks: selectedTrack ? [selectedTrack] : [],
+          track: selectedTrack || '',
+          active: Boolean(document.getElementById('editUserActive').checked)
+        };
+        if (password) body.password = password;
+
+        const updated = await api(`/api/staff/users/${encodeURIComponent(origUsername)}`, { method: 'PUT', body });
+        if (me && origUsername.toLowerCase() === String(me.username || '').toLowerCase()) {
+          me = { ...me, ...updated };
+          const whoamiEl = document.getElementById('whoami');
+          if (whoamiEl) whoamiEl.textContent = `Signed in as ${me.name || me.username} (${me.role.replace('_', ' ')})`;
+        }
+        editUserModal?.close();
+        showToast(`User "${updated.username}" updated successfully.`, 'ok');
+        loadAdminUsers();
+      } catch (err) {
+        if (nBox) {
+          nBox.textContent = err.message;
+          nBox.hidden = false;
+        } else {
+          showToast(err.message, 'bad');
+        }
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save User Changes';
+        }
+      }
+    });
+
     // User filters
     document.getElementById('userSearch')?.addEventListener('input', renderAdminUserRows);
     document.getElementById('userRoleFilter')?.addEventListener('change', renderAdminUserRows);
     document.getElementById('userStatusFilter')?.addEventListener('change', renderAdminUserRows);
 
+    // Organizing Committee modal & filters
+    const cmImgFileInput = document.getElementById('cmImgFileInput');
+    const cmImgPreview = document.getElementById('cmImgPreview');
+    const cmImgPlaceholder = document.getElementById('cmImgPlaceholder');
+    const btnRemoveCmImg = document.getElementById('btnRemoveCmImg');
+    const currentCmImgUrl = document.getElementById('currentCmImgUrl');
+
+    cmImgFileInput?.addEventListener('change', () => {
+      const file = cmImgFileInput.files?.[0];
+      if (file) {
+        if (cmImgPreview) {
+          cmImgPreview.src = URL.createObjectURL(file);
+          cmImgPreview.style.display = 'block';
+        }
+        if (cmImgPlaceholder) cmImgPlaceholder.style.display = 'none';
+        if (btnRemoveCmImg) btnRemoveCmImg.style.display = 'inline-block';
+      }
+    });
+
+    btnRemoveCmImg?.addEventListener('click', () => {
+      if (cmImgFileInput) cmImgFileInput.value = '';
+      if (currentCmImgUrl) currentCmImgUrl.value = '';
+      if (cmImgPreview) { cmImgPreview.src = ''; cmImgPreview.style.display = 'none'; }
+      if (cmImgPlaceholder) cmImgPlaceholder.style.display = 'block';
+      if (btnRemoveCmImg) btnRemoveCmImg.style.display = 'none';
+    });
+
+    document.getElementById('btnOpenAddCommitteeModal')?.addEventListener('click', () => {
+      const formEl = document.getElementById('committeeForm');
+      clearFieldErrors(formEl);
+      formEl?.reset();
+      document.getElementById('committeeNotice').hidden = true;
+      document.getElementById('editCommitteeId').value = '';
+      document.getElementById('committeeModalHeading').textContent = 'Add Committee Member';
+      const nextOrder = adminCommitteeCache.reduce((m, c) => Math.max(m, Number(c.order) || 0), 0) + 1;
+      document.getElementById('cmOrder').value = String(nextOrder);
+      document.getElementById('cmDepartment').value = 'PTUT Lahore';
+      document.getElementById('cmBadge').value = 'Member';
+      document.getElementById('cmBadgeStyle').value = 'default';
+      document.getElementById('cmFeatured').checked = false;
+      document.getElementById('cmActive').checked = true;
+      if (cmImgFileInput) cmImgFileInput.value = '';
+      if (currentCmImgUrl) currentCmImgUrl.value = '';
+      if (cmImgPreview) { cmImgPreview.src = ''; cmImgPreview.style.display = 'none'; }
+      if (cmImgPlaceholder) cmImgPlaceholder.style.display = 'block';
+      if (btnRemoveCmImg) btnRemoveCmImg.style.display = 'none';
+      committeeModal?.showModal();
+    });
+
+    document.getElementById('committeeForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      clearFieldErrors(event.currentTarget);
+      const nBox = document.getElementById('committeeNotice');
+      const saveBtn = document.getElementById('btnSaveCommittee');
+      if (nBox) nBox.hidden = true;
+
+      const memberId = document.getElementById('editCommitteeId').value.trim();
+      const name = document.getElementById('cmName').value.trim();
+      const badge = document.getElementById('cmBadge').value.trim();
+
+      let hasErr = false;
+      if (!name || name.length < 2) { showFieldError('cmName', 'Full name is required (at least 2 characters).'); hasErr = true; }
+      if (!badge) { showFieldError('cmBadge', 'Committee role/badge is required.'); hasErr = true; }
+      if (hasErr) {
+        if (nBox) {
+          nBox.textContent = 'Please fix the highlighted fields.';
+          nBox.hidden = false;
+        }
+        return;
+      }
+
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+      }
+
+      try {
+        const orderVal = document.getElementById('cmOrder').value.trim();
+        const body = {
+          order: orderVal === '' ? undefined : Number(orderVal),
+          name,
+          badge,
+          badgeStyle: document.getElementById('cmBadgeStyle').value,
+          role: document.getElementById('cmRole').value.trim(),
+          department: document.getElementById('cmDepartment').value.trim(),
+          trackTitle: document.getElementById('cmTrackTitle').value.trim(),
+          email: document.getElementById('cmEmail').value.trim(),
+          credentials: document.getElementById('cmCredentials').value.trim(),
+          quote: document.getElementById('cmQuote').value.trim(),
+          featured: Boolean(document.getElementById('cmFeatured').checked),
+          active: Boolean(document.getElementById('cmActive').checked),
+          photo: (currentCmImgUrl?.value || '').trim()
+        };
+
+        let saved;
+        if (memberId) {
+          saved = await api(`/api/staff/committee/${encodeURIComponent(memberId)}`, { method: 'PUT', body });
+        } else {
+          saved = await api('/api/staff/committee', { method: 'POST', body });
+        }
+
+        const targetId = saved?.id || memberId;
+        if (cmImgFileInput?.files?.[0]) {
+          const imgData = new FormData();
+          imgData.append('picture', cmImgFileInput.files[0]);
+          const picRes = await fetch(`/api/staff/committee/${encodeURIComponent(targetId)}/picture`, {
+            method: 'POST',
+            body: imgData,
+            credentials: 'same-origin'
+          });
+          if (!picRes.ok) {
+            const errData = await picRes.json().catch(() => ({}));
+            throw new Error(errData.error || 'Failed to upload committee photo.');
+          }
+        } else if (currentCmImgUrl && currentCmImgUrl.value === '' && memberId) {
+          await api(`/api/staff/committee/${encodeURIComponent(targetId)}/picture`, { method: 'DELETE' }).catch(() => { });
+        }
+
+        committeeModal?.close();
+        showToast(`Organizing committee member ${memberId ? 'updated' : 'added'} successfully.`, 'ok');
+        loadAdminCommittee();
+      } catch (err) {
+        if (nBox) {
+          nBox.textContent = err.message;
+          nBox.hidden = false;
+        } else {
+          showToast(err.message, 'bad');
+        }
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save Member';
+        }
+      }
+    });
+
+    document.getElementById('committeeSearch')?.addEventListener('input', renderAdminCommitteeRows);
+    document.getElementById('committeeTypeFilter')?.addEventListener('change', renderAdminCommitteeRows);
+
+    // Contact Queries filters & issue handling modal actions
+    document.getElementById('querySearch')?.addEventListener('input', renderContactQueryRows);
+    document.getElementById('queryStatusFilter')?.addEventListener('change', renderContactQueryRows);
+    document.getElementById('queryCategoryFilter')?.addEventListener('change', renderContactQueryRows);
+
+    document.getElementById('btnViewQuerySubmission')?.addEventListener('click', () => {
+      const subId = document.getElementById('btnViewQuerySubmission')?.dataset.subId;
+      if (!subId) return;
+      queryDetailModal?.close();
+      activeAdminTab = 'submissions';
+      switchAdminTab('submissions');
+      openAdminDrawer(subId);
+    });
+
+    document.getElementById('queryReplyForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      clearFieldErrors(event.currentTarget);
+      const qdNotice = document.getElementById('qdNotice');
+      const btn = document.getElementById('btnSendQueryReply');
+      if (qdNotice) qdNotice.hidden = true;
+      if (!activeQueryId) return;
+
+      const replyMessage = document.getElementById('queryReplyMessage').value.trim();
+      const status = document.getElementById('queryReplyStatus').value;
+      if (!replyMessage || replyMessage.length < 5) {
+        showFieldError('queryReplyMessage', 'Please enter a response of at least 5 characters.');
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+      }
+      try {
+        const res = await api(`/api/contact/queries/${encodeURIComponent(activeQueryId)}/reply`, {
+          method: 'POST',
+          body: { replyMessage, status }
+        });
+        document.getElementById('queryReplyMessage').value = '';
+        await loadContactQueries();
+        openQueryDetailModal(activeQueryId);
+        const noticeEl = document.getElementById('qdNotice');
+        if (noticeEl) {
+          noticeEl.className = 'notice notice--ok';
+          noticeEl.textContent = res.emailSent
+            ? 'Reply logged and emailed to the sender.'
+            : 'Reply logged and status updated (email dispatch skipped/unavailable).';
+          noticeEl.hidden = false;
+        }
+        showToast('Query response recorded.', 'ok');
+      } catch (err) {
+        if (qdNotice) {
+          qdNotice.className = 'notice notice--bad';
+          qdNotice.textContent = err.message;
+          qdNotice.hidden = false;
+        } else {
+          showToast(err.message, 'bad');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Send Reply & Update';
+        }
+      }
+    });
+
+    document.getElementById('queryUpdateForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const qdNotice = document.getElementById('qdNotice');
+      const btn = document.getElementById('btnSaveQueryUpdate');
+      if (qdNotice) qdNotice.hidden = true;
+      if (!activeQueryId) return;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+      }
+      try {
+        const body = {
+          status: document.getElementById('queryEditStatus').value,
+          priority: document.getElementById('queryEditPriority').value,
+          adminNotes: document.getElementById('queryEditNotes').value.trim()
+        };
+        await api(`/api/contact/queries/${encodeURIComponent(activeQueryId)}`, { method: 'PUT', body });
+        await loadContactQueries();
+        openQueryDetailModal(activeQueryId);
+        const noticeEl = document.getElementById('qdNotice');
+        if (noticeEl) {
+          noticeEl.className = 'notice notice--ok';
+          noticeEl.textContent = 'Issue status and internal notes saved.';
+          noticeEl.hidden = false;
+        }
+        showToast('Query updated.', 'ok');
+      } catch (err) {
+        if (qdNotice) {
+          qdNotice.className = 'notice notice--bad';
+          qdNotice.textContent = err.message;
+          qdNotice.hidden = false;
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Save Status & Notes';
+        }
+      }
+    });
+
+    document.getElementById('btnDeleteQueryStep1')?.addEventListener('click', () => {
+      document.getElementById('queryDeleteConfirmBar').hidden = false;
+      document.getElementById('btnDeleteQueryStep1').hidden = true;
+    });
+    document.getElementById('btnDeleteQueryCancel')?.addEventListener('click', () => {
+      document.getElementById('queryDeleteConfirmBar').hidden = true;
+      document.getElementById('btnDeleteQueryStep1').hidden = false;
+    });
+    document.getElementById('btnDeleteQueryConfirm')?.addEventListener('click', async () => {
+      if (!activeQueryId) return;
+      const btn = document.getElementById('btnDeleteQueryConfirm');
+      btn.disabled = true;
+      try {
+        await api(`/api/contact/queries/${encodeURIComponent(activeQueryId)}`, { method: 'DELETE' });
+        queryDetailModal?.close();
+        activeQueryId = null;
+        showToast('Query deleted.', 'ok');
+        loadContactQueries();
+      } catch (err) {
+        showToast(err.message, 'bad');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     initChatbotAdmin();
+    initSiteContentAdmin();
     adminTabsSetup = true;
   }
 
@@ -770,9 +1130,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     else if (tab === 'overview') loadAdminOverview();
     else if (tab === 'users') loadAdminUsers();
     else if (tab === 'tracks') loadAdminTracks();
+    else if (tab === 'committee') loadAdminCommittee();
     else if (tab === 'logs') loadActivityLogs();
     else if (tab === 'queries') loadContactQueries();
     else if (tab === 'chatbot') loadChatbotSubtab(activeChatbotSubtab);
+    else if (tab === 'content') loadSiteContent();
     else if (tab === 'settings') {
       loadConferenceSettings();
       loadAdminSmtpSettings();
@@ -855,6 +1217,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else {
       setSmtpBadge('Password Auth (Unverified)', 'warn');
     }
+
+    const setSmtpField = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+    setSmtpField('smtpCfgHost', cfg.host || 'smtp.gmail.com');
+    setSmtpField('smtpCfgPort', cfg.port || 465);
+    const secEl = document.getElementById('smtpCfgSecure');
+    if (secEl) secEl.value = cfg.secure === false ? 'false' : 'true';
+    setSmtpField('smtpCfgUser', cfg.user || '');
+    setSmtpField('smtpCfgFrom', cfg.from || '');
+    setSmtpField('smtpCfgOAuthClientId', cfg.oauthClientId || '');
+    setSmtpField('smtpCfgOAuthRedirectUri', cfg.oauthRedirectUri || '');
+    const disEl = document.getElementById('smtpCfgDisabled');
+    if (disEl) disEl.checked = Boolean(cfg.disabled);
+    const passEl = document.getElementById('smtpCfgPass');
+    if (passEl) {
+      passEl.value = '';
+      passEl.placeholder = cfg.hasPassword ? 'Saved (leave blank to keep existing)' : 'Enter SMTP password or Gmail App Password';
+    }
+    const secInputEl = document.getElementById('smtpCfgOAuthSecret');
+    if (secInputEl) {
+      secInputEl.value = '';
+      secInputEl.placeholder = cfg.hasOAuthClient ? 'Saved (leave blank to keep existing)' : 'Enter Google OAuth Client Secret';
+    }
+    const testToEl = document.getElementById('smtpTestEmailTo');
+    if (testToEl && !testToEl.value) testToEl.value = me?.email || cfg.user || '';
   }
 
   async function verifySmtpConnection({ fromOAuthReturn = false } = {}) {
@@ -880,7 +1266,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         showToast(msg, 'ok');
       } else if (res?.skipped) {
         setSmtpBadge(`Skipped (${res.reason || 'disabled'})`, 'warn');
-        const msg = `SMTP verification skipped (${res.reason || 'disabled'}).`;
+        const msg = res.reason === 'smtp_not_configured'
+          ? 'SMTP is not configured yet. Enter your SMTP host, email, and App Password below (or authorize Gmail OAuth2) and click Save & Verify SMTP.'
+          : `SMTP verification skipped (${res.reason || 'disabled'}).`;
         showSmtpNotice(msg, 'warn');
         showToast(msg, 'warn');
       } else {
@@ -982,6 +1370,92 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('btnConnectGmail')?.addEventListener('click', connectGmailOAuth);
   document.getElementById('btnVerifySmtp')?.addEventListener('click', () => verifySmtpConnection({ fromOAuthReturn: false }));
+
+  document.getElementById('btnToggleSmtpPass')?.addEventListener('click', () => {
+    const inp = document.getElementById('smtpCfgPass');
+    const btn = document.getElementById('btnToggleSmtpPass');
+    if (!inp || !btn) return;
+    const isPass = inp.type === 'password';
+    inp.type = isPass ? 'text' : 'password';
+    btn.textContent = isPass ? 'Hide' : 'Show';
+  });
+
+  document.getElementById('smtpCfgSecure')?.addEventListener('change', event => {
+    const portEl = document.getElementById('smtpCfgPort');
+    if (!portEl) return;
+    if (event.target.value === 'true' && portEl.value === '587') portEl.value = '465';
+    else if (event.target.value === 'false' && portEl.value === '465') portEl.value = '587';
+  });
+
+  document.getElementById('smtpConfigForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const saveBtn = document.getElementById('btnSaveSmtpConfig');
+    const origText = saveBtn?.textContent || 'Save & Verify SMTP';
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving & Verifying...'; }
+    showSmtpNotice('Saving SMTP configuration and verifying connection…', 'info');
+
+    try {
+      const body = {
+        host: document.getElementById('smtpCfgHost')?.value.trim() || '',
+        port: Number(document.getElementById('smtpCfgPort')?.value) || 465,
+        secure: document.getElementById('smtpCfgSecure')?.value === 'true',
+        user: document.getElementById('smtpCfgUser')?.value.trim() || '',
+        from: document.getElementById('smtpCfgFrom')?.value.trim() || '',
+        disabled: Boolean(document.getElementById('smtpCfgDisabled')?.checked),
+        clientId: document.getElementById('smtpCfgOAuthClientId')?.value.trim() || '',
+        redirectUri: document.getElementById('smtpCfgOAuthRedirectUri')?.value.trim() || '',
+        verify: true
+      };
+      const passVal = document.getElementById('smtpCfgPass')?.value || '';
+      if (passVal) body.pass = passVal;
+      const secretVal = document.getElementById('smtpCfgOAuthSecret')?.value.trim() || '';
+      if (secretVal) body.clientSecret = secretVal;
+
+      const res = await api('/api/staff/smtp/config', { method: 'PUT', body });
+      const vr = res?.verifyResult;
+      if (res?.config) {
+        renderSmtpConfigSummary(res.config, { verified: vr ? Boolean(vr.ok) : null });
+      }
+      if (vr?.ok) {
+        showSmtpNotice('SMTP settings saved and live SMTP connection verified!', 'ok');
+        showToast('SMTP configured and verified!', 'ok');
+      } else if (vr && !vr.skipped) {
+        const detail = vr.error || vr.reason || 'Could not authenticate with SMTP server.';
+        showSmtpNotice(`SMTP settings saved, but connection failed: ${detail}`, 'bad');
+        showToast(`SMTP connection failed: ${detail}`, 'bad');
+      } else {
+        showSmtpNotice('SMTP settings saved.', res?.config?.configured ? 'info' : 'warn');
+        showToast('SMTP settings saved.', 'ok');
+      }
+    } catch (err) {
+      showSmtpNotice(`Failed to save SMTP settings: ${err.message}`, 'bad');
+      showToast(err.message, 'bad');
+    } finally {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = origText; }
+    }
+  });
+
+  document.getElementById('btnSendTestEmail')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btnSendTestEmail');
+    const to = document.getElementById('smtpTestEmailTo')?.value.trim() || '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    try {
+      const res = await api('/api/staff/smtp/test-email', { method: 'POST', body: { to } });
+      if (res?.ok) {
+        showSmtpNotice(`Test email sent successfully to ${to || 'recipient'}.`, 'ok');
+        showToast('Test email sent!', 'ok');
+      } else {
+        const reason = res?.result?.error || res?.result?.reason || 'SMTP is not configured or rejected the email.';
+        showSmtpNotice(`Could not send test email: ${reason}`, 'bad');
+        showToast(`Test email failed: ${reason}`, 'bad');
+      }
+    } catch (err) {
+      showSmtpNotice(`Test email error: ${err.message}`, 'bad');
+      showToast(err.message, 'bad');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Send Test Email'; }
+    }
+  });
 
   async function loadConferenceSettings() {
     const notice = document.getElementById('confSettingsNotice');
@@ -1226,6 +1700,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <td>${u.active !== false ? '<span class="pill pill--ok">Active</span>' : '<span class="pill pill--warn">Inactive</span>'}</td>
         <td style="text-align:right;white-space:nowrap;">
           <div style="display:inline-flex;gap:0.35rem;justify-content:flex-end;">
+            <button type="button" class="btn btn--ghost btn--sm btn-edit-user" data-user="${e(u.username)}">Edit</button>
             <button type="button" class="btn btn--ghost btn--sm btn-toggle-user" data-user="${e(u.username)}" data-active="${u.active !== false}">
               ${u.active !== false ? 'Deactivate' : 'Activate'}
             </button>
@@ -1235,6 +1710,48 @@ document.addEventListener('DOMContentLoaded', async () => {
         </td>
       </tr>`;
     }).join('');
+
+    tbody.querySelectorAll('.btn-edit-user').forEach(b => {
+      b.addEventListener('click', async () => {
+        const username = b.dataset.user;
+        const u = adminUsersCache.find(item => item.username === username);
+        if (!u || !editUserModal) return;
+
+        const formEl = document.getElementById('editUserForm');
+        clearFieldErrors(formEl);
+        formEl?.reset();
+        const nBox = document.getElementById('editUserNotice');
+        if (nBox) nBox.hidden = true;
+
+        document.getElementById('editUserOrigUsername').value = u.username;
+        document.getElementById('editUserChip').textContent = u.username;
+        document.getElementById('editUserModalTitle').textContent = `Edit User: ${u.name || u.username}`;
+        document.getElementById('editUserUsername').value = u.username || '';
+        document.getElementById('editUserRole').value = u.role || 'author';
+        document.getElementById('editUserTitle').value = u.title || '';
+        document.getElementById('editUserName').value = u.name || '';
+        document.getElementById('editUserEmail').value = u.email || '';
+        document.getElementById('editUserAffiliation').value = u.affiliation || '';
+        document.getElementById('editUserDept').value = u.department || '';
+        document.getElementById('editUserCountry').value = u.country || 'Pakistan';
+        document.getElementById('editUserScholarUrl').value = u.scholarUrl || '';
+        document.getElementById('editUserPassword').value = '';
+        document.getElementById('editUserActive').checked = u.active !== false;
+
+        const trackSelect = document.getElementById('editUserTracks');
+        const trks = await api('/api/staff/tracks').catch(() => []);
+        const currentTrack = (u.tracks && u.tracks[0]) || u.track || '';
+        let optionsHtml = '<option value="">-- None / General --</option>' +
+          trks.map(t => `<option value="${e(t.title)}">${e(t.no || '')} - ${e(t.title)}</option>`).join('');
+        if (currentTrack && !trks.some(t => t.title === currentTrack)) {
+          optionsHtml += `<option value="${e(currentTrack)}">${e(currentTrack)}</option>`;
+        }
+        trackSelect.innerHTML = optionsHtml;
+        trackSelect.value = currentTrack;
+
+        editUserModal.showModal();
+      });
+    });
 
     tbody.querySelectorAll('.btn-toggle-user').forEach(b => {
       b.addEventListener('click', async () => {
@@ -1431,6 +1948,167 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  // Admin Organizing Committee Management
+  async function loadAdminCommittee() {
+    const tbody = document.getElementById('committeeRows');
+    if (!tbody) return;
+    try {
+      adminCommitteeCache = await api('/api/staff/committee');
+      renderAdminCommitteeRows();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="7" class="notice notice--bad">${e(err.message)}</td></tr>`;
+    }
+  }
+
+  function renderAdminCommitteeRows() {
+    const tbody = document.getElementById('committeeRows');
+    if (!tbody) return;
+    const search = (document.getElementById('committeeSearch')?.value || '').trim().toLowerCase();
+    const typeFilter = document.getElementById('committeeTypeFilter')?.value || '';
+
+    const filtered = adminCommitteeCache.filter(m => {
+      if (typeFilter === 'featured' && !m.featured) return false;
+      if (typeFilter === 'grid' && m.featured) return false;
+      if (typeFilter === 'active' && m.active === false) return false;
+      if (typeFilter === 'hidden' && m.active !== false) return false;
+      if (!search) return true;
+      return [m.name, m.badge, m.role, m.department, m.trackTitle, m.email].join(' ').toLowerCase().includes(search);
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">No organizing committee members match the criteria.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(m => `
+      <tr>
+        <td><strong>${m.featured ? '★ ' : ''}${e(String(m.order ?? 0))}</strong></td>
+        <td>
+          <div style="width:42px;height:42px;border-radius:50%;overflow:hidden;background:#e2e8f0;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;">
+            ${m.photo ? `<img src="${e(m.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;">` : `<span style="font-size:0.7rem;font-weight:700;color:var(--muted);">${e((m.name || 'OC').slice(0, 2).toUpperCase())}</span>`}
+          </div>
+        </td>
+        <td>
+          <strong>${e(m.name)}</strong>
+          ${m.featured ? ' <span class="pill pill--info small">Featured</span>' : ''}
+          ${m.role ? `<div class="muted small">${e(m.role)}</div>` : ''}
+          ${m.department ? `<div class="muted small">${e(m.department)}</div>` : ''}
+        </td>
+        <td><span class="pill ${m.badgeStyle === 'chair' ? 'pill--ok' : ''} small">${e(m.badge || 'Member')}</span></td>
+        <td class="small">${m.trackTitle ? e(m.trackTitle) : '<span class="muted">—</span>'}</td>
+        <td>${m.active !== false ? '<span class="pill pill--ok">Visible</span>' : '<span class="pill pill--warn">Hidden</span>'}</td>
+        <td style="text-align:right;white-space:nowrap;">
+          <div style="display:inline-flex;gap:0.35rem;justify-content:flex-end;">
+            <button type="button" class="btn btn--ghost btn--sm btn-edit-committee" data-id="${e(m.id)}">Edit</button>
+            <button type="button" class="btn btn--ghost btn--sm btn-toggle-committee" data-id="${e(m.id)}" data-active="${m.active !== false}">
+              ${m.active !== false ? 'Hide' : 'Show'}
+            </button>
+            <button type="button" class="btn btn--ghost btn--sm btn-delete-committee" data-id="${e(m.id)}" style="color:var(--red);">Delete</button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    tbody.querySelectorAll('.btn-edit-committee').forEach(b => {
+      b.addEventListener('click', () => {
+        const m = adminCommitteeCache.find(item => item.id === b.dataset.id);
+        if (!m || !committeeModal) return;
+        const formEl = document.getElementById('committeeForm');
+        clearFieldErrors(formEl);
+        document.getElementById('committeeNotice').hidden = true;
+        document.getElementById('editCommitteeId').value = m.id;
+        document.getElementById('committeeModalHeading').textContent = `Edit Member: ${m.name}`;
+        document.getElementById('cmOrder').value = String(m.order ?? 0);
+        document.getElementById('cmName').value = m.name || '';
+        document.getElementById('cmBadge').value = m.badge || 'Member';
+        document.getElementById('cmBadgeStyle').value = m.badgeStyle === 'chair' ? 'chair' : 'default';
+        document.getElementById('cmRole').value = m.role || '';
+        document.getElementById('cmDepartment').value = m.department || '';
+        document.getElementById('cmTrackTitle').value = m.trackTitle || '';
+        document.getElementById('cmEmail').value = m.email || '';
+        document.getElementById('cmCredentials').value = m.credentials || '';
+        document.getElementById('cmQuote').value = m.quote || '';
+        document.getElementById('cmFeatured').checked = Boolean(m.featured);
+        document.getElementById('cmActive').checked = m.active !== false;
+
+        const fileInput = document.getElementById('cmImgFileInput');
+        const urlInput = document.getElementById('currentCmImgUrl');
+        const preview = document.getElementById('cmImgPreview');
+        const placeholder = document.getElementById('cmImgPlaceholder');
+        const removeBtn = document.getElementById('btnRemoveCmImg');
+        if (fileInput) fileInput.value = '';
+        if (urlInput) urlInput.value = m.photo || '';
+        if (m.photo) {
+          if (preview) { preview.src = m.photo; preview.style.display = 'block'; }
+          if (placeholder) placeholder.style.display = 'none';
+          if (removeBtn) removeBtn.style.display = 'inline-block';
+        } else {
+          if (preview) { preview.src = ''; preview.style.display = 'none'; }
+          if (placeholder) placeholder.style.display = 'block';
+          if (removeBtn) removeBtn.style.display = 'none';
+        }
+
+        committeeModal.showModal();
+      });
+    });
+
+    tbody.querySelectorAll('.btn-toggle-committee').forEach(b => {
+      b.addEventListener('click', async () => {
+        const id = b.dataset.id;
+        const currentActive = b.dataset.active === 'true';
+        try {
+          await api(`/api/staff/committee/${encodeURIComponent(id)}`, { method: 'PUT', body: { active: !currentActive } });
+          showToast(`Committee member ${currentActive ? 'hidden' : 'shown'} on website.`, 'ok');
+          loadAdminCommittee();
+        } catch (err) { showToast(err.message, 'bad'); }
+      });
+    });
+
+    tbody.querySelectorAll('.btn-delete-committee').forEach(b => {
+      b.addEventListener('click', () => {
+        const m = adminCommitteeCache.find(item => item.id === b.dataset.id);
+        if (!m || !deleteCommitteeModal) return;
+        const summaryEl = document.getElementById('deleteCommitteeSummary');
+        const noticeEl = document.getElementById('deleteCommitteeNotice');
+        const confirmBtn = document.getElementById('btnConfirmDeleteCommittee');
+        if (noticeEl) { noticeEl.hidden = true; noticeEl.textContent = ''; }
+        if (summaryEl) {
+          summaryEl.innerHTML = `<strong>${e(m.name)}</strong><div class="small muted" style="margin-top:0.2rem;">${e(m.badge || 'Member')}${m.role ? ` &middot; ${e(m.role)}` : ''}</div>`;
+        }
+        if (confirmBtn) {
+          confirmBtn.dataset.id = m.id;
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = 'Delete Member';
+        }
+        deleteCommitteeModal.showModal();
+      });
+    });
+  }
+
+  document.getElementById('btnConfirmDeleteCommittee')?.addEventListener('click', async event => {
+    const confirmBtn = event.currentTarget;
+    const id = confirmBtn.dataset.id;
+    if (!id) return;
+    const noticeEl = document.getElementById('deleteCommitteeNotice');
+    if (noticeEl) noticeEl.hidden = true;
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Deleting...';
+    try {
+      await api(`/api/staff/committee/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      deleteCommitteeModal?.close();
+      showToast('Organizing committee member removed.', 'ok');
+      loadAdminCommittee();
+    } catch (err) {
+      if (noticeEl) {
+        noticeEl.textContent = err.message;
+        noticeEl.hidden = false;
+      } else {
+        showToast(err.message, 'bad');
+      }
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'Delete Member';
+    }
+  });
+
   // Admin Activity Logs
   async function loadActivityLogs() {
     try {
@@ -1457,26 +2135,233 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  const QUERY_STATUS_META = {
+    open: { label: 'Open', tone: 'warn' },
+    in_progress: { label: 'In Progress', tone: 'info' },
+    resolved: { label: 'Resolved', tone: 'ok' },
+    closed: { label: 'Closed', tone: '' }
+  };
+
+  const QUERY_PRIORITY_META = {
+    normal: { label: 'Normal', tone: '' },
+    high: { label: 'High', tone: 'warn' },
+    urgent: { label: 'Urgent', tone: 'bad' }
+  };
+
+  async function refreshOpenQueriesBadge() {
+    const badge = document.getElementById('openQueriesBadge');
+    if (!badge) return;
+    try {
+      const queries = await api('/api/contact/queries');
+      adminQueriesCache = queries;
+      const openCount = queries.filter(q => (q.status || 'open') === 'open' || q.status === 'in_progress').length;
+      if (openCount > 0) {
+        badge.textContent = String(openCount);
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    } catch { /* ignore */ }
+  }
+
   async function loadContactQueries() {
     const tbody = document.getElementById('contactQueryRows');
     if (!tbody) return;
     try {
-      const queries = await api('/api/contact/queries');
-      if (!queries.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty">No contact inquiries submitted yet.</td></tr>';
-        return;
+      adminQueriesCache = await api('/api/contact/queries');
+      const openCount = adminQueriesCache.filter(q => (q.status || 'open') === 'open' || q.status === 'in_progress').length;
+      const badge = document.getElementById('openQueriesBadge');
+      if (badge) {
+        if (openCount > 0) { badge.textContent = String(openCount); badge.hidden = false; }
+        else badge.hidden = true;
       }
-      tbody.innerHTML = queries.map(q => `
+
+      const catFilter = document.getElementById('queryCategoryFilter');
+      if (catFilter) {
+        const prev = catFilter.value;
+        const cats = [...new Set(adminQueriesCache.map(q => q.category).filter(Boolean))];
+        catFilter.innerHTML = '<option value="">All Categories</option>' + cats.map(c => `<option value="${e(c)}">${e(c)}</option>`).join('');
+        if (cats.includes(prev)) catFilter.value = prev;
+      }
+
+      renderContactQueryRows();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="8" class="notice notice--bad">${e(err.message)}</td></tr>`;
+    }
+  }
+
+  function renderContactQueryRows() {
+    const tbody = document.getElementById('contactQueryRows');
+    if (!tbody) return;
+
+    const statsEl = document.getElementById('queryStats');
+    if (statsEl) {
+      const openN = adminQueriesCache.filter(q => (q.status || 'open') === 'open').length;
+      const inProgN = adminQueriesCache.filter(q => q.status === 'in_progress').length;
+      const resolvedN = adminQueriesCache.filter(q => q.status === 'resolved' || q.status === 'closed').length;
+      statsEl.innerHTML = [
+        { label: 'Open Issues', val: openN, color: 'var(--warm)' },
+        { label: 'In Progress', val: inProgN, color: 'var(--blue)' },
+        { label: 'Resolved / Closed', val: resolvedN, color: 'var(--ok)' },
+        { label: 'Total Queries', val: adminQueriesCache.length, color: 'var(--base)' }
+      ].map(s => `
+        <div class="card card--flat" style="padding:0.75rem 1rem;background:var(--tint);border-radius:8px;">
+          <strong style="font-size:1.35rem;display:block;color:${s.color};">${s.val}</strong>
+          <span class="muted small">${e(s.label)}</span>
+        </div>`).join('');
+    }
+
+    const search = (document.getElementById('querySearch')?.value || '').trim().toLowerCase();
+    const statusVal = document.getElementById('queryStatusFilter')?.value || '';
+    const catVal = document.getElementById('queryCategoryFilter')?.value || '';
+
+    const filtered = adminQueriesCache.filter(q => {
+      const st = q.status || 'open';
+      if (statusVal && st !== statusVal) return false;
+      if (catVal && q.category !== catVal) return false;
+      if (!search) return true;
+      return [q.id, q.name, q.email, q.submissionId, q.category, q.message, q.adminNotes].join(' ').toLowerCase().includes(search);
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty">${adminQueriesCache.length ? 'No queries match the selected filters.' : 'No contact inquiries submitted yet.'}</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(q => {
+      const st = QUERY_STATUS_META[q.status || 'open'] || QUERY_STATUS_META.open;
+      const pr = QUERY_PRIORITY_META[q.priority || 'normal'] || QUERY_PRIORITY_META.normal;
+      const replyCount = (q.replies || []).length;
+      const preview = String(q.message || '').length > 120 ? `${String(q.message).slice(0, 120)}...` : String(q.message || '');
+      const isResolved = q.status === 'resolved' || q.status === 'closed';
+      return `
         <tr>
           <td style="white-space:nowrap;"><time class="small muted">${formatDate(q.createdAt, true)}</time></td>
           <td style="white-space:nowrap;"><span class="id-chip small">${e(q.id)}</span></td>
           <td><strong>${e(q.name)}</strong><br><a class="small" href="mailto:${e(q.email)}">${e(q.email)}</a></td>
           <td style="white-space:nowrap;">${q.submissionId ? `<span class="id-chip small">${e(q.submissionId)}</span>` : '<span class="muted small">—</span>'}</td>
-          <td class="small"><strong>${e(q.category)}</strong></td>
-          <td class="small" style="white-space:pre-line;word-break:break-word;">${e(q.message)}</td>
-        </tr>`).join('');
-    } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="6" class="notice notice--bad">${e(err.message)}</td></tr>`;
+          <td class="small">
+            <strong>${e(q.category)}</strong>
+            ${q.priority && q.priority !== 'normal' ? `<div style="margin-top:0.2rem;">${pill(pr.label, pr.tone)}</div>` : ''}
+          </td>
+          <td class="small" style="white-space:pre-line;word-break:break-word;">
+            ${e(preview)}
+            ${replyCount ? `<div class="muted small" style="margin-top:0.25rem;">${replyCount} ${replyCount === 1 ? 'reply' : 'replies'} sent</div>` : ''}
+          </td>
+          <td>${pill(st.label, st.tone)}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            <div style="display:inline-flex;gap:0.35rem;justify-content:flex-end;">
+              <button type="button" class="btn btn--primary btn--sm btn-handle-query" data-id="${e(q.id)}">Handle</button>
+              ${!isResolved ? `<button type="button" class="btn btn--ghost btn--sm btn-resolve-query" data-id="${e(q.id)}">Resolve</button>` : ''}
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('.btn-handle-query').forEach(b => {
+      b.addEventListener('click', () => openQueryDetailModal(b.dataset.id));
+    });
+
+    tbody.querySelectorAll('.btn-resolve-query').forEach(b => {
+      b.addEventListener('click', async () => {
+        try {
+          await api(`/api/contact/queries/${encodeURIComponent(b.dataset.id)}`, {
+            method: 'PUT',
+            body: { status: 'resolved' }
+          });
+          showToast(`Query ${b.dataset.id} marked as resolved.`, 'ok');
+          loadContactQueries();
+        } catch (err) {
+          showToast(err.message, 'bad');
+        }
+      });
+    });
+  }
+
+  function openQueryDetailModal(id) {
+    const q = adminQueriesCache.find(item => item.id === id);
+    if (!q || !queryDetailModal) return;
+    activeQueryId = q.id;
+
+    const st = QUERY_STATUS_META[q.status || 'open'] || QUERY_STATUS_META.open;
+    const pr = QUERY_PRIORITY_META[q.priority || 'normal'] || QUERY_PRIORITY_META.normal;
+
+    document.getElementById('qdIdChip').textContent = q.id;
+    document.getElementById('qdStatusBadge').innerHTML = pill(st.label, st.tone);
+    document.getElementById('qdPriorityBadge').innerHTML = pill(`Priority: ${pr.label}`, pr.tone);
+    document.getElementById('qdTitle').textContent = q.category || 'Contact Query';
+    document.getElementById('qdMeta').textContent = `Submitted ${formatDate(q.createdAt, true)} · Last updated ${formatDate(q.updatedAt || q.createdAt, true)}`;
+
+    document.getElementById('qdSenderName').textContent = q.name;
+    const emailEl = document.getElementById('qdSenderEmail');
+    emailEl.textContent = q.email;
+    emailEl.href = `mailto:${q.email}`;
+
+    const subWrap = document.getElementById('qdSubIdWrap');
+    const subIdEl = document.getElementById('qdSubmissionId');
+    const viewSubBtn = document.getElementById('btnViewQuerySubmission');
+    if (q.submissionId) {
+      subWrap.hidden = false;
+      subIdEl.textContent = q.submissionId;
+      const matchedSub = items.find(s => String(s.id || '').toUpperCase() === String(q.submissionId || '').toUpperCase());
+      if (matchedSub && viewSubBtn) {
+        viewSubBtn.hidden = false;
+        viewSubBtn.dataset.subId = matchedSub.id;
+      } else if (viewSubBtn) {
+        viewSubBtn.hidden = true;
+      }
+    } else {
+      subWrap.hidden = true;
+      if (viewSubBtn) viewSubBtn.hidden = true;
+    }
+
+    document.getElementById('qdCategory').textContent = q.category;
+    document.getElementById('qdMessage').textContent = q.message;
+    document.getElementById('qdNotice').hidden = true;
+
+    clearFieldErrors(document.getElementById('queryReplyForm'));
+    document.getElementById('queryReplyMessage').value = '';
+    document.getElementById('queryReplyStatus').value = (q.status === 'resolved' || q.status === 'closed') ? q.status : 'resolved';
+
+    document.getElementById('queryEditStatus').value = q.status || 'open';
+    document.getElementById('queryEditPriority').value = q.priority || 'normal';
+    document.getElementById('queryEditNotes').value = q.adminNotes || '';
+
+    document.getElementById('queryDeleteConfirmBar').hidden = true;
+    document.getElementById('btnDeleteQueryStep1').hidden = false;
+
+    const histEl = document.getElementById('queryHistoryList');
+    const entries = [];
+    for (const r of (q.replies || [])) {
+      entries.push({
+        at: r.sentAt,
+        title: `Email Reply by ${r.sentByName || r.sentBy}`,
+        badge: r.emailed ? pill('Emailed', 'ok') : pill('Logged', 'info'),
+        body: r.message
+      });
+    }
+    for (const h of (q.history || [])) {
+      entries.push({
+        at: h.at,
+        title: `${h.byName || h.by || 'System'} (${h.action || 'update'})`,
+        badge: '',
+        body: h.note || ''
+      });
+    }
+    entries.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+    histEl.innerHTML = entries.length
+      ? entries.map(en => `
+        <div class="card card--flat" style="padding:0.65rem 0.85rem;background:var(--tint);border-radius:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.25rem;">
+            <strong class="small">${e(en.title)} ${en.badge}</strong>
+            <time class="muted small">${formatDate(en.at, true)}</time>
+          </div>
+          <div class="small" style="white-space:pre-line;">${e(en.body)}</div>
+        </div>`).join('')
+      : '<p class="muted small">No activity recorded yet.</p>';
+
+    if (!queryDetailModal.open) {
+      queryDetailModal.showModal();
     }
   }
 
@@ -2934,6 +3819,535 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     authorDrawer.showModal();
+  }
+
+  // ========================================================
+  // UNIFIED WEBSITE CONTENT EDITOR (data/site_content.json)
+  // ========================================================
+  let siteContentCache = null;
+  let activeSiteContentSubtab = 'general';
+
+  function showSiteContentNotice(message, tone = 'ok') {
+    const el = document.getElementById('siteContentNotice');
+    if (!el) return;
+    if (!message) { el.hidden = true; return; }
+    el.className = `notice notice--${tone === 'bad' ? 'bad' : tone === 'warn' ? 'warn' : 'ok'}`;
+    el.textContent = message;
+    el.hidden = false;
+  }
+
+  function renderDynamicRows(containerId, itemsList, rowRenderer, emptyMsg) {
+    const wrap = document.getElementById(containerId);
+    if (!wrap) return;
+    if (!itemsList.length) {
+      wrap.innerHTML = `<p class="muted small" style="margin:0;">${e(emptyMsg || 'No entries yet.')}</p>`;
+      return;
+    }
+    wrap.innerHTML = itemsList.map((item, idx) => rowRenderer(item, idx)).join('');
+    wrap.querySelectorAll('.btn-remove-sc-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.closest('.sc-dyn-row')?.remove();
+      });
+    });
+  }
+
+  function makeStageRowHtml(st = {}) {
+    const dlKey = st.deadlineKey || '';
+    return `<div class="sc-dyn-row" style="display:grid;grid-template-columns:1fr 1.6fr 1fr auto;gap:0.5rem;align-items:center;">
+      <input type="text" class="sc-stage-name" value="${e(st.stage || '')}" placeholder="1. Abstract">
+      <input type="text" class="sc-stage-submit" value="${e(st.submit || '')}" placeholder="What to submit">
+      <select class="sc-stage-dlkey">
+        <option value="abstractDeadline"${dlKey === 'abstractDeadline' ? ' selected' : ''}>Abstract Deadline</option>
+        <option value="fullPaperDeadline"${dlKey === 'fullPaperDeadline' ? ' selected' : ''}>Full Paper Deadline</option>
+        <option value="cameraReadyDeadline"${dlKey === 'cameraReadyDeadline' ? ' selected' : ''}>Camera-Ready Deadline</option>
+        <option value=""${!dlKey ? ' selected' : ''}>Custom / None</option>
+      </select>
+      <button type="button" class="btn btn--ghost btn--sm btn-remove-sc-row" style="color:var(--red);" title="Remove">&times;</button>
+    </div>`;
+  }
+
+  function makeSpecRowHtml(sp = {}) {
+    return `<div class="sc-dyn-row" style="display:grid;grid-template-columns:0.8fr 2fr auto;gap:0.5rem;align-items:center;">
+      <input type="text" class="sc-spec-label" value="${e(sp.label || '')}" placeholder="Length">
+      <input type="text" class="sc-spec-value" value="${e(sp.value || '')}" placeholder="6 pages including references">
+      <button type="button" class="btn btn--ghost btn--sm btn-remove-sc-row" style="color:var(--red);" title="Remove">&times;</button>
+    </div>`;
+  }
+
+  function makeRouteRowHtml(rt = {}) {
+    const ic = rt.icon || 'map';
+    return `<div class="sc-dyn-row" style="display:grid;grid-template-columns:110px 1fr 2fr auto;gap:0.5rem;align-items:center;">
+      <select class="sc-route-icon">
+        <option value="plane"${ic === 'plane' ? ' selected' : ''}>Plane</option>
+        <option value="car"${ic === 'car' ? ' selected' : ''}>Car</option>
+        <option value="train"${ic === 'train' ? ' selected' : ''}>Train</option>
+        <option value="map"${ic === 'map' ? ' selected' : ''}>City / Map</option>
+        <option value="pin"${ic === 'pin' ? ' selected' : ''}>Pin</option>
+        <option value="globe"${ic === 'globe' ? ' selected' : ''}>Globe</option>
+      </select>
+      <input type="text" class="sc-route-title" value="${e(rt.title || '')}" placeholder="By air">
+      <input type="text" class="sc-route-desc" value="${e(rt.description || '')}" placeholder="Allama Iqbal International Airport">
+      <button type="button" class="btn btn--ghost btn--sm btn-remove-sc-row" style="color:var(--red);" title="Remove">&times;</button>
+    </div>`;
+  }
+
+  function makeTwoColRowHtml(item = {}, clsA, clsB, phA, phB) {
+    return `<div class="sc-dyn-row" style="display:grid;grid-template-columns:1fr 1.8fr auto;gap:0.5rem;align-items:center;">
+      <input type="text" class="${clsA}" value="${e(item.name || '')}" placeholder="${e(phA)}">
+      <input type="text" class="${clsB}" value="${e(item.details ?? item.description ?? '')}" placeholder="${e(phB)}">
+      <button type="button" class="btn btn--ghost btn--sm btn-remove-sc-row" style="color:var(--red);" title="Remove">&times;</button>
+    </div>`;
+  }
+
+  function makeOrganiserRowHtml(o = {}) {
+    return `<div class="sc-dyn-row card card--flat" style="padding:0.85rem;background:var(--tint);border:1px solid var(--line);border-radius:8px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:0.5rem;align-items:center;margin-bottom:0.5rem;">
+        <input type="text" class="sc-org-name" value="${e(o.name || '')}" placeholder="Full Name">
+        <input type="text" class="sc-org-role" value="${e(o.role || '')}" placeholder="Role (e.g. Conference Chair)">
+        <button type="button" class="btn btn--ghost btn--sm btn-remove-sc-row" style="color:var(--red);">Remove</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:0.5rem;margin-bottom:0.5rem;">
+        <input type="text" class="sc-org-affil" value="${e(o.affiliation || '')}" placeholder="Affiliation / Department">
+        <input type="text" class="sc-org-note" value="${e(o.note || '')}" placeholder="Short note (optional)">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr;gap:0.5rem;">
+        <input type="email" class="sc-org-email" value="${e(o.email || '')}" placeholder="Display Email">
+        <input type="text" class="sc-org-linklabel" value="${e(o.linkLabel || '')}" placeholder="Link Label (e.g. LinkedIn Profile)">
+        <input type="url" class="sc-org-linkurl" value="${e(o.linkUrl || '')}" placeholder="https://...">
+        <input type="text" class="sc-org-phone" value="${e(o.phone || '')}" placeholder="Phone (optional)">
+      </div>
+    </div>`;
+  }
+
+  function appendDynamicRow(containerId, html) {
+    const wrap = document.getElementById(containerId);
+    if (!wrap) return;
+    if (wrap.querySelector('p.muted')) wrap.innerHTML = '';
+    const temp = document.createElement('div');
+    temp.innerHTML = html;
+    const row = temp.firstElementChild;
+    row.querySelector('.btn-remove-sc-row')?.addEventListener('click', () => row.remove());
+    wrap.appendChild(row);
+  }
+
+  function populateSiteContentForm(sc) {
+    if (!sc) return;
+    siteContentCache = sc;
+    const g = sc.general || {};
+    const d = sc.dates || {};
+    const f = sc.fees || {};
+    const fc = f.categories || {};
+    const h = sc.home || {};
+    const gl = sc.guidelines || {};
+    const vn = sc.venue || {};
+    const ct = sc.contact || {};
+
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+
+    setVal('scConfName', g.conferenceName);
+    setVal('scAcronym', g.acronym);
+    setVal('scFullTitle', g.fullTitle);
+    setVal('scOrganizer', g.organizer);
+    setVal('scShortLocation', g.shortLocation);
+    setVal('scVenue', g.venue);
+    setVal('scHeroLead', g.heroLead);
+    setVal('scHeroTitleLines', (g.heroTitleLines || []).join('\n'));
+    setVal('scFooterCopyright', g.footerCopyright);
+    setVal('scFooterCreditText', g.footerCreditText);
+    setVal('scFooterCreditLabel', g.footerCreditLinkLabel);
+    setVal('scFooterCreditUrl', g.footerCreditLinkUrl);
+
+    setVal('scDateAbstract', d.abstractDeadline);
+    setVal('scDateAbsDec', d.abstractDecisions);
+    setVal('scDateFullPaper', d.fullPaperDeadline);
+    setVal('scDateEarlyBird', d.earlyBird);
+    setVal('scDatePaperDec', d.paperDecisions);
+    setVal('scDateCameraReady', d.cameraReadyDeadline);
+    setVal('scDateOnsite', d.onsiteRegistration);
+    setVal('scDateStart', d.conferenceStart);
+    setVal('scDateEnd', d.conferenceEnd);
+    setVal('scDeadlineNote', d.deadlineNote);
+
+    setVal('scFeeLocalAuthorLabel', fc['local-author']?.label);
+    setVal('scFeeLocalAuthorAmt', fc['local-author']?.amount);
+    setVal('scFeeLocalStudentLabel', fc['local-student']?.label);
+    setVal('scFeeLocalStudentAmt', fc['local-student']?.amount);
+    setVal('scFeeIntlAuthorLabel', fc['international-author']?.label);
+    setVal('scFeeIntlAuthorAmt', fc['international-author']?.amount);
+    setVal('scFeeIntlStudentLabel', fc['international-student']?.label);
+    setVal('scFeeIntlStudentAmt', fc['international-student']?.amount);
+    setVal('scRegNotes', (f.registrationNotes || []).join('\n'));
+
+    setVal('scHomeAboutHeading', h.aboutHeading);
+    setVal('scHomeAboutP1', h.aboutParagraphs?.[0] || '');
+    setVal('scHomeAboutP2', h.aboutParagraphs?.[1] || '');
+    setVal('scHomeContribHeading', h.contributionsHeading);
+    setVal('scHomeContribList', (h.contributionsList || []).join('\n'));
+    setVal('scHomeContribNote', h.contributionsNote);
+    setVal('scHomeTimelineHeading', h.timelineHeading);
+    setVal('scHomeCtaHeading', h.ctaHeading);
+    setVal('scHomeTracksHeading', h.tracksHeading);
+    setVal('scHomeTracksSub', h.tracksSubheading);
+    setVal('scHomeFeesHeading', h.feesHeading);
+    setVal('scHomeFeesSub', h.feesSubheading);
+    setVal('scHomeCommitteeHeading', h.committeeHeading);
+    setVal('scHomeCommitteeSub', h.committeeSubheading);
+
+    setVal('scGlHeroTitle', gl.heroTitle);
+    setVal('scGlHeroSubtitle', gl.heroSubtitle);
+    setVal('scGlTemplatesIntro', gl.templatesIntro);
+    setVal('scGlFileExample1', gl.fileExamplePrimary);
+    setVal('scGlFileExample2', gl.fileExampleSecondary);
+    setVal('scGlStagesFootnote', gl.stagesFootnote);
+    setVal('scGlAbstractRules', (gl.abstractRules || []).join('\n'));
+    setVal('scGlReviewPolicy', (gl.reviewPolicy || []).join('\n'));
+    setVal('scGlChecklist', (gl.checklist || []).join('\n'));
+    renderDynamicRows('scStagesList', gl.stages || [], makeStageRowHtml, 'No stages configured.');
+    renderDynamicRows('scSpecsList', gl.fullPaperSpecs || [], makeSpecRowHtml, 'No full paper specs configured.');
+
+    setVal('scVnHeroTitle', vn.heroTitle);
+    setVal('scVnHeroLocation', vn.heroLocation);
+    setVal('scVnDurationLabel', vn.factsDurationLabel);
+    setVal('scVnWeatherTemp', vn.weatherTemp);
+    setVal('scVnWeatherLabel', vn.weatherLabel);
+    setVal('scVnModeVal', vn.modeValue);
+    setVal('scVnModeLabel', vn.modeLabel);
+    setVal('scVnSectionHeading', vn.venueSectionHeading);
+    setVal('scVnHostTag', vn.hostTag);
+    setVal('scVnHostName', vn.hostName);
+    setVal('scVnHostAddress', vn.hostAddress);
+    setVal('scVnMapUrl', vn.mapEmbedUrl);
+    setVal('scVnDirectionsUrl', vn.directionsUrl);
+    setVal('scVnTravelHeading', vn.travelHeading);
+    setVal('scVnStayHeading', vn.stayHeading);
+    setVal('scVnStayNoteTitle', vn.accommodationNoteTitle);
+    setVal('scVnStayNoteText', vn.accommodationNoteText);
+    setVal('scVnVisaHeading', vn.visaHeading);
+    setVal('scVnExploreHeading', vn.exploreHeading);
+    setVal('scVnVisaItems', (vn.visaItems || []).join('\n'));
+    renderDynamicRows('scRoutesList', vn.routes || [], makeRouteRowHtml, 'No routes configured.');
+    renderDynamicRows('scStaysList', vn.accommodations || [], item => makeTwoColRowHtml(item, 'sc-stay-name', 'sc-stay-details', 'Hotel Name', 'Location / Tier'), 'No accommodation entries.');
+    renderDynamicRows('scSightsList', vn.sights || [], item => makeTwoColRowHtml(item, 'sc-sight-name', 'sc-sight-desc', 'Landmark', 'Description'), 'No sights listed.');
+
+    setVal('scCtHeroTitle', ct.heroTitle);
+    setVal('scCtHeroSubtitle', ct.heroSubtitle);
+    setVal('scCtSecretariatTitle', ct.secretariatTitle);
+    setVal('scCtEmail', ct.email || g.contactEmail);
+    setVal('scCtPhoneDisplay', ct.phoneDisplay);
+    setVal('scCtPhoneExt', ct.phoneExt);
+    setVal('scCtFooterExt', ct.footerPhoneExt);
+    setVal('scCtAddressLines', (ct.addressLines || []).join('\n'));
+    setVal('scCtFooterAddress', ct.footerAddress);
+    setVal('scCtMapUrl', ct.mapEmbedUrl);
+    setVal('scCtQueryTitle', ct.querySectionTitle);
+    setVal('scCtQueryIntro', ct.querySectionIntro);
+    setVal('scCtOrganisersHeading', ct.organisersHeading);
+    renderDynamicRows('scOrganisersList', ct.organisers || [], makeOrganiserRowHtml, 'No organisers listed.');
+
+    const rawEl = document.getElementById('scRawJsonTextarea');
+    if (rawEl) rawEl.value = JSON.stringify(sc, null, 2);
+    const metaEl = document.getElementById('scDataFileMeta');
+    if (metaEl && sc.updatedAt) {
+      metaEl.innerHTML = `Master data file: <code>data/site_content.json</code> &middot; Last updated ${e(formatDate(sc.updatedAt, true))}${sc.updatedBy ? ` by <strong>${e(sc.updatedBy)}</strong>` : ''}.`;
+    }
+  }
+
+  function collectSiteContentPayload() {
+    const val = id => (document.getElementById(id)?.value || '').trim();
+    const lines = id => val(id).split('\n').map(x => x.trim()).filter(Boolean);
+
+    const stages = [...document.querySelectorAll('#scStagesList .sc-dyn-row')].map(row => ({
+      stage: row.querySelector('.sc-stage-name')?.value.trim() || '',
+      submit: row.querySelector('.sc-stage-submit')?.value.trim() || '',
+      deadlineKey: row.querySelector('.sc-stage-dlkey')?.value || ''
+    })).filter(s => s.stage);
+
+    const fullPaperSpecs = [...document.querySelectorAll('#scSpecsList .sc-dyn-row')].map(row => ({
+      label: row.querySelector('.sc-spec-label')?.value.trim() || '',
+      value: row.querySelector('.sc-spec-value')?.value.trim() || ''
+    })).filter(sp => sp.label || sp.value);
+
+    const routes = [...document.querySelectorAll('#scRoutesList .sc-dyn-row')].map(row => ({
+      icon: row.querySelector('.sc-route-icon')?.value || 'map',
+      title: row.querySelector('.sc-route-title')?.value.trim() || '',
+      description: row.querySelector('.sc-route-desc')?.value.trim() || ''
+    })).filter(rt => rt.title || rt.description);
+
+    const accommodations = [...document.querySelectorAll('#scStaysList .sc-dyn-row')].map(row => ({
+      name: row.querySelector('.sc-stay-name')?.value.trim() || '',
+      details: row.querySelector('.sc-stay-details')?.value.trim() || ''
+    })).filter(ac => ac.name || ac.details);
+
+    const sights = [...document.querySelectorAll('#scSightsList .sc-dyn-row')].map(row => ({
+      name: row.querySelector('.sc-sight-name')?.value.trim() || '',
+      description: row.querySelector('.sc-sight-desc')?.value.trim() || ''
+    })).filter(sg => sg.name || sg.description);
+
+    const existingOrgs = siteContentCache?.contact?.organisers || [];
+    const organisers = [...document.querySelectorAll('#scOrganisersList .sc-dyn-row')].map((row, idx) => {
+      const email = row.querySelector('.sc-org-email')?.value.trim() || '';
+      const prev = existingOrgs[idx];
+      const mailtoEmail = (prev && prev.email === email && prev.mailtoEmail) ? prev.mailtoEmail : '';
+      return {
+        name: row.querySelector('.sc-org-name')?.value.trim() || '',
+        role: row.querySelector('.sc-org-role')?.value.trim() || '',
+        affiliation: row.querySelector('.sc-org-affil')?.value.trim() || '',
+        note: row.querySelector('.sc-org-note')?.value.trim() || '',
+        email,
+        ...(mailtoEmail ? { mailtoEmail } : {}),
+        linkLabel: row.querySelector('.sc-org-linklabel')?.value.trim() || '',
+        linkUrl: row.querySelector('.sc-org-linkurl')?.value.trim() || '',
+        phone: row.querySelector('.sc-org-phone')?.value.trim() || ''
+      };
+    }).filter(o => o.name);
+
+    const aboutP1 = val('scHomeAboutP1');
+    const aboutP2 = val('scHomeAboutP2');
+
+    return {
+      general: {
+        conferenceName: val('scConfName'),
+        acronym: val('scAcronym'),
+        fullTitle: val('scFullTitle'),
+        organizer: val('scOrganizer'),
+        shortLocation: val('scShortLocation'),
+        venue: val('scVenue'),
+        heroLead: val('scHeroLead'),
+        heroTitleLines: lines('scHeroTitleLines'),
+        contactEmail: val('scCtEmail'),
+        footerCopyright: val('scFooterCopyright'),
+        footerCreditText: val('scFooterCreditText'),
+        footerCreditLinkLabel: val('scFooterCreditLabel'),
+        footerCreditLinkUrl: val('scFooterCreditUrl')
+      },
+      dates: {
+        abstractDeadline: val('scDateAbstract'),
+        abstractDecisions: val('scDateAbsDec'),
+        fullPaperDeadline: val('scDateFullPaper'),
+        earlyBird: val('scDateEarlyBird'),
+        paperDecisions: val('scDatePaperDec'),
+        cameraReadyDeadline: val('scDateCameraReady'),
+        onsiteRegistration: val('scDateOnsite'),
+        conferenceStart: val('scDateStart'),
+        conferenceEnd: val('scDateEnd'),
+        deadlineNote: val('scDeadlineNote')
+      },
+      fees: {
+        categories: {
+          'local-author': { label: val('scFeeLocalAuthorLabel'), amount: val('scFeeLocalAuthorAmt') },
+          'local-student': { label: val('scFeeLocalStudentLabel'), amount: val('scFeeLocalStudentAmt') },
+          'international-author': { label: val('scFeeIntlAuthorLabel'), amount: val('scFeeIntlAuthorAmt') },
+          'international-student': { label: val('scFeeIntlStudentLabel'), amount: val('scFeeIntlStudentAmt') }
+        },
+        registrationNotes: lines('scRegNotes')
+      },
+      home: {
+        aboutHeading: val('scHomeAboutHeading'),
+        aboutParagraphs: [aboutP1, aboutP2].filter(Boolean),
+        contributionsHeading: val('scHomeContribHeading'),
+        contributionsList: lines('scHomeContribList'),
+        contributionsNote: val('scHomeContribNote'),
+        timelineHeading: val('scHomeTimelineHeading'),
+        ctaHeading: val('scHomeCtaHeading'),
+        tracksHeading: val('scHomeTracksHeading'),
+        tracksSubheading: val('scHomeTracksSub'),
+        feesHeading: val('scHomeFeesHeading'),
+        feesSubheading: val('scHomeFeesSub'),
+        committeeHeading: val('scHomeCommitteeHeading'),
+        committeeSubheading: val('scHomeCommitteeSub')
+      },
+      guidelines: {
+        heroTitle: val('scGlHeroTitle'),
+        heroSubtitle: val('scGlHeroSubtitle'),
+        templatesIntro: val('scGlTemplatesIntro'),
+        fileExamplePrimary: val('scGlFileExample1'),
+        fileExampleSecondary: val('scGlFileExample2'),
+        stages,
+        stagesFootnote: val('scGlStagesFootnote'),
+        abstractRules: lines('scGlAbstractRules'),
+        fullPaperSpecs,
+        reviewPolicy: lines('scGlReviewPolicy'),
+        checklist: lines('scGlChecklist')
+      },
+      venue: {
+        heroTitle: val('scVnHeroTitle'),
+        heroLocation: val('scVnHeroLocation'),
+        factsDurationLabel: val('scVnDurationLabel'),
+        weatherTemp: val('scVnWeatherTemp'),
+        weatherLabel: val('scVnWeatherLabel'),
+        modeValue: val('scVnModeVal'),
+        modeLabel: val('scVnModeLabel'),
+        venueSectionHeading: val('scVnSectionHeading'),
+        hostTag: val('scVnHostTag'),
+        hostName: val('scVnHostName'),
+        hostAddress: val('scVnHostAddress'),
+        mapEmbedUrl: val('scVnMapUrl'),
+        directionsUrl: val('scVnDirectionsUrl'),
+        travelHeading: val('scVnTravelHeading'),
+        routes,
+        stayHeading: val('scVnStayHeading'),
+        accommodations,
+        accommodationNoteTitle: val('scVnStayNoteTitle'),
+        accommodationNoteText: val('scVnStayNoteText'),
+        visaHeading: val('scVnVisaHeading'),
+        exploreHeading: val('scVnExploreHeading'),
+        visaItems: lines('scVnVisaItems'),
+        sights
+      },
+      contact: {
+        heroTitle: val('scCtHeroTitle'),
+        heroSubtitle: val('scCtHeroSubtitle'),
+        secretariatTitle: val('scCtSecretariatTitle'),
+        email: val('scCtEmail'),
+        phoneDisplay: val('scCtPhoneDisplay'),
+        phoneExt: val('scCtPhoneExt'),
+        footerPhoneExt: val('scCtFooterExt'),
+        addressLines: lines('scCtAddressLines'),
+        footerAddress: val('scCtFooterAddress'),
+        mapEmbedUrl: val('scCtMapUrl'),
+        querySectionTitle: val('scCtQueryTitle'),
+        querySectionIntro: val('scCtQueryIntro'),
+        organisersHeading: val('scCtOrganisersHeading'),
+        organisers
+      }
+    };
+  }
+
+  async function loadSiteContent() {
+    showSiteContentNotice('');
+    try {
+      const sc = await api('/api/staff/site-content');
+      populateSiteContentForm(sc);
+    } catch (err) {
+      showSiteContentNotice(err.message, 'bad');
+    }
+  }
+
+  function switchSiteContentSubtab(subtab) {
+    activeSiteContentSubtab = subtab;
+    document.querySelectorAll('.sc-subtab').forEach(btn => {
+      const isCur = btn.dataset.scTab === subtab;
+      btn.className = isCur ? 'btn btn--sm btn--primary sc-subtab' : 'btn btn--sm btn--ghost sc-subtab';
+    });
+    document.querySelectorAll('.sc-subview').forEach(v => { v.hidden = true; });
+    const target = document.getElementById(`scView_${subtab}`);
+    if (target) target.hidden = false;
+    const bottomSaveWrap = document.getElementById('btnSaveSiteContentBottom')?.closest('.form-actions');
+    if (bottomSaveWrap) bottomSaveWrap.hidden = subtab === 'datafile';
+  }
+
+  function initSiteContentAdmin() {
+    document.querySelectorAll('.sc-subtab').forEach(btn => {
+      btn.addEventListener('click', () => switchSiteContentSubtab(btn.dataset.scTab));
+    });
+
+    document.getElementById('btnAddStageRow')?.addEventListener('click', () => appendDynamicRow('scStagesList', makeStageRowHtml()));
+    document.getElementById('btnAddSpecRow')?.addEventListener('click', () => appendDynamicRow('scSpecsList', makeSpecRowHtml()));
+    document.getElementById('btnAddRouteRow')?.addEventListener('click', () => appendDynamicRow('scRoutesList', makeRouteRowHtml()));
+    document.getElementById('btnAddStayRow')?.addEventListener('click', () => appendDynamicRow('scStaysList', makeTwoColRowHtml({}, 'sc-stay-name', 'sc-stay-details', 'Hotel Name', 'Location / Tier')));
+    document.getElementById('btnAddSightRow')?.addEventListener('click', () => appendDynamicRow('scSightsList', makeTwoColRowHtml({}, 'sc-sight-name', 'sc-sight-desc', 'Landmark', 'Description')));
+    document.getElementById('btnAddOrganiserRow')?.addEventListener('click', () => appendDynamicRow('scOrganisersList', makeOrganiserRowHtml()));
+
+    async function saveSiteContentFromForm() {
+      const topBtn = document.getElementById('btnSaveSiteContentTop');
+      const botBtn = document.getElementById('btnSaveSiteContentBottom');
+      [topBtn, botBtn].forEach(b => { if (b) { b.disabled = true; b.textContent = 'Saving...'; } });
+      showSiteContentNotice('');
+      try {
+        const payload = collectSiteContentPayload();
+        const res = await api('/api/staff/site-content', { method: 'PUT', body: payload });
+        populateSiteContentForm(res.content);
+        showSiteContentNotice('All website content saved and synchronized across all pages, APIs, and ConferAI.', 'ok');
+        showToast('Website content saved & synchronized!', 'ok');
+      } catch (err) {
+        showSiteContentNotice(err.message, 'bad');
+        showToast(err.message, 'bad');
+      } finally {
+        [topBtn, botBtn].forEach(b => { if (b) { b.disabled = false; b.textContent = 'Save All Website Content'; } });
+      }
+    }
+
+    document.getElementById('siteContentForm')?.addEventListener('submit', event => {
+      event.preventDefault();
+      saveSiteContentFromForm();
+    });
+    document.getElementById('btnSaveSiteContentTop')?.addEventListener('click', saveSiteContentFromForm);
+
+    document.getElementById('btnSyncSiteContent')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnSyncSiteContent');
+      if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+      try {
+        const res = await api('/api/staff/site-content/sync', { method: 'POST' });
+        populateSiteContentForm(res.content);
+        showSiteContentNotice('All collections (tracks, organizing committee, settings) and ConferAI knowledge base synchronized.', 'ok');
+        showToast('Data & AI KB synchronized.', 'ok');
+      } catch (err) {
+        showSiteContentNotice(err.message, 'bad');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Sync Data & AI KB'; }
+      }
+    });
+
+    document.getElementById('btnDownloadSiteJson')?.addEventListener('click', () => {
+      const raw = document.getElementById('scRawJsonTextarea')?.value || JSON.stringify(siteContentCache || {}, null, 2);
+      const blob = new Blob([raw], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'site_content.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnApplyRawSiteJson')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnApplyRawSiteJson');
+      const rawText = document.getElementById('scRawJsonTextarea')?.value || '';
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (err) {
+        showSiteContentNotice(`Invalid JSON: ${err.message}`, 'bad');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Applying...'; }
+      try {
+        const res = await api('/api/staff/site-content', { method: 'PUT', body: parsed });
+        populateSiteContentForm(res.content);
+        showSiteContentNotice('site_content.json applied and synchronized across the portal.', 'ok');
+        showToast('JSON data applied & synchronized.', 'ok');
+      } catch (err) {
+        showSiteContentNotice(err.message, 'bad');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Apply & Save JSON'; }
+      }
+    });
+
+    document.getElementById('btnResetSiteContentStep1')?.addEventListener('click', () => {
+      document.getElementById('scResetConfirmBar').hidden = false;
+      document.getElementById('btnResetSiteContentStep1').hidden = true;
+    });
+    document.getElementById('btnResetSiteContentCancel')?.addEventListener('click', () => {
+      document.getElementById('scResetConfirmBar').hidden = true;
+      document.getElementById('btnResetSiteContentStep1').hidden = false;
+    });
+    document.getElementById('btnResetSiteContentConfirm')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnResetSiteContentConfirm');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/staff/site-content/reset', { method: 'POST' });
+        populateSiteContentForm(res.content);
+        document.getElementById('scResetConfirmBar').hidden = true;
+        document.getElementById('btnResetSiteContentStep1').hidden = false;
+        showSiteContentNotice('Website content reset to official defaults and synchronized.', 'ok');
+        showToast('Website content reset to defaults.', 'ok');
+      } catch (err) {
+        showSiteContentNotice(err.message, 'bad');
+      } finally {
+        btn.disabled = false;
+      }
+    });
   }
 
   // ========================================================

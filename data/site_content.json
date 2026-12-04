@@ -1,0 +1,856 @@
+{
+  "general": {
+    "conferenceName": "SITED 2027",
+    "acronym": "SITED 2027",
+    "fullTitle": "1st International Conference on Science, Innovation, Technology, Engineering and Development",
+    "heroLead": "1st International Conference on",
+    "heroTitleLines": [
+      "Science, Innovation,",
+      "Technology, Engineering",
+      "and Development"
+    ],
+    "organizer": "Punjab Tianjin University of Technology (PTUT), Lahore, Pakistan",
+    "shortLocation": "PTUT Lahore",
+    "venue": "Punjab Tianjin University of Technology, Main Campus, Township, Lahore",
+    "contactEmail": "sited@ptut.edu.pk",
+    "contactPhone": "+92 42 9933 2438 (Ext. 304)",
+    "footerCopyright": "© 2026 Punjab Tianjin University of Technology, Lahore.",
+    "footerCreditText": "Developed and maintained by Academic Support and Training Center.",
+    "footerCreditLinkLabel": "(ASTC)",
+    "footerCreditLinkUrl": "https://astc.ptut.edu.pk"
+  },
+  "dates": {
+    "abstractDeadline": "2026-12-31",
+    "abstractDecisions": "2027-01-07",
+    "fullPaperDeadline": "2027-01-31",
+    "earlyBird": "2027-02-10",
+    "paperDecisions": "2027-02-14",
+    "cameraReadyDeadline": "2027-02-27",
+    "onsiteRegistration": "2027-04-08",
+    "conferenceStart": "2027-04-08",
+    "conferenceEnd": "2027-04-09",
+    "deadlineNote": "All deadlines close at 23:59 PKT (UTC+5)."
+  },
+  "fees": {
+    "categories": {
+      "local-author": {
+        "label": "Local author",
+        "amount": "PKR 5,000"
+      },
+      "local-student": {
+        "label": "Local student",
+        "amount": "PKR 2,000"
+      },
+      "international-author": {
+        "label": "International author",
+        "amount": "US $150"
+      },
+      "international-student": {
+        "label": "International student",
+        "amount": "US $100"
+      }
+    },
+    "registrationNotes": [
+      "One author per paper registers by %%SHORT_EARLY_BIRD%%",
+      "Students provide proof of enrollment",
+      "Payment details come with acceptance",
+      "Upload fee proof with the camera-ready files"
+    ]
+  },
+  "home": {
+    "aboutHeading": "About the conference",
+    "aboutParagraphs": [
+      "Punjab Tianjin University of Technology (PTUT), Lahore, hosts SITED 2027, a multidisciplinary forum on the development, application and societal impact of technology. It brings together researchers, academics, industry professionals, policymakers and students to share research and practical solutions.",
+      "The conference runs on %%DATE_CONFERENCE_RANGE%% in hybrid mode across multiple tracks. All full papers are double-blind reviewed, and registered papers are published in the proceedings with an ISBN and e-ISBN."
+    ],
+    "contributionsHeading": "Contributions invited",
+    "contributionsList": [
+      "Original Research papers",
+      "Review articles"
+    ],
+    "contributionsNote": "Submissions are in English and follow three stages: abstract, full paper and camera-ready paper.",
+    "timelineHeading": "Submission timeline",
+    "tracksHeading": "Conference Tracks",
+    "tracksSubheading": "Select a track to view its full scope, topics, and chair details.",
+    "feesHeading": "Registration fees",
+    "feesSubheading": "Per paper. At least one author registers by %%DATE_EARLY_BIRD%%.",
+    "committeeHeading": "Organizing Committee",
+    "committeeSubheading": "Distinguished leadership and academic committee guiding SITED 2027.",
+    "ctaHeading": "Submit your abstract"
+  },
+  "guidelines": {
+    "heroTitle": "Call for papers",
+    "heroSubtitle": "Templates, formatting rules and review policy for authors.",
+    "templatesIntro": "Use the official templates without changing fonts or margins.",
+    "fileExamplePrimary": "Theme_Surname_Abstract.docx",
+    "fileExampleSecondary": "7_Khan_Abstract.docx",
+    "stages": [
+      {
+        "stage": "1. Abstract",
+        "submit": "Abstract Template (.docx)",
+        "deadlineKey": "abstractDeadline",
+        "deadlineText": ""
+      },
+      {
+        "stage": "2. Full paper",
+        "submit": "6 pages, Word + PDF",
+        "deadlineKey": "fullPaperDeadline",
+        "deadlineText": ""
+      },
+      {
+        "stage": "3. Camera-ready",
+        "submit": "Final paper, response to reviewers, copyright form, fee proof",
+        "deadlineKey": "cameraReadyDeadline",
+        "deadlineText": ""
+      }
+    ],
+    "stagesFootnote": "Deadlines: 23:59 PKT (UTC+5). English only. Maximum two papers per presenting author.",
+    "abstractRules": [
+      "200–300 words, one paragraph",
+      "Title: up to 20 words, no abbreviations",
+      "4–6 keywords, separated by semicolons",
+      "No references, figures, tables or equations",
+      "All authors with affiliations and corresponding email"
+    ],
+    "fullPaperSpecs": [
+      {
+        "label": "Length",
+        "value": "6 pages including references"
+      },
+      {
+        "label": "Page",
+        "value": "A4, single column; margins 2.5 cm (top/bottom), 2.0 cm (sides)"
+      },
+      {
+        "label": "Font",
+        "value": "Times New Roman 11 pt body; title 16 pt bold"
+      },
+      {
+        "label": "Structure",
+        "value": "Introduction, Literature Review, Methodology, Results & Discussion, Conclusion, Declarations, References"
+      },
+      {
+        "label": "Figures",
+        "value": "300 dpi or higher; captions below figures, above tables"
+      },
+      {
+        "label": "References",
+        "value": "IEEE numbered style (APA 7 allowed for business, education and design)"
+      },
+      {
+        "label": "Files",
+        "value": "Word (.docx) and PDF"
+      }
+    ],
+    "reviewPolicy": [
+      "Double-blind review by at least two reviewers; remove author names from the review copy",
+      "Decisions: accept, minor revision, major revision or reject",
+      "Turnitin similarity: 18% or less overall, 5% or less per source",
+      "Work must not be published or under review elsewhere",
+      "Declare any use of generative AI, funding and conflicts of interest"
+    ],
+    "checklist": [
+      "Official template, layout unchanged",
+      "Abstract 200–300 words, 4–6 keywords, theme selected",
+      "Full paper within 6 pages",
+      "All figures and tables cited, references in one style",
+      "Similarity within limits, declarations completed",
+      "Files named correctly, Word and PDF attached"
+    ]
+  },
+  "venue": {
+    "heroTitle": "Venue & travel",
+    "heroLocation": "Lahore, Pakistan",
+    "factsDurationLabel": "Two days",
+    "weatherTemp": "20–32°C",
+    "weatherLabel": "Typical April weather",
+    "modeValue": "Hybrid",
+    "modeLabel": "Online option",
+    "venueSectionHeading": "Conference Venue",
+    "hostTag": "Host venue",
+    "hostName": "Punjab Tianjin University of Technology",
+    "hostAddress": "Civil Defence Road, Block 1, Sector C-II, Township, Lahore 54770",
+    "mapEmbedUrl": "https://maps.google.com/maps?q=Punjab%20Tianjin%20University%20of%20Technology%2C%20Sector%20C-II%2C%20Township%2C%20Lahore&z=16&output=embed",
+    "directionsUrl": "https://maps.google.com/?q=Punjab+Tianjin+University+of+Technology,+Sector+C-II,+Township,+Lahore",
+    "travelHeading": "Getting here",
+    "routes": [
+      {
+        "icon": "plane",
+        "title": "By air",
+        "description": "Allama Iqbal International Airport (LHE)"
+      },
+      {
+        "icon": "car",
+        "title": "By road",
+        "description": "M-2 motorway from Islamabad, about 4–5 hours"
+      },
+      {
+        "icon": "train",
+        "title": "By train",
+        "description": "Lahore Junction railway station"
+      },
+      {
+        "icon": "map",
+        "title": "In the city",
+        "description": "Careem, inDrive, Orange Line metro and Metro Bus"
+      }
+    ],
+    "stayHeading": "Accommodation",
+    "accommodations": [
+      {
+        "name": "Pearl Continental",
+        "details": "The Mall, central Lahore (luxury)"
+      },
+      {
+        "name": "Avari Lahore",
+        "details": "The Mall, central Lahore (luxury)"
+      },
+      {
+        "name": "Hotel Days Inn Emporium",
+        "details": "Johar Town, near Emporium Mall (budget-friendly, close to PTUT)"
+      },
+      {
+        "name": "Rose Palace Hotel",
+        "details": "Garden Town, Lahore (budget-friendly)"
+      },
+      {
+        "name": "Hotel One",
+        "details": "Gulberg / Model Town Link Rd (budget & mid-range)"
+      }
+    ],
+    "accommodationNoteTitle": "Book early",
+    "accommodationNoteText": "April is a busy month. Contact the secretariat before booking.",
+    "visaHeading": "Visas & invitation letters",
+    "visaItems": [
+      "Apply online at https://visa.nadra.gov.pk",
+      "For an invitation letter, email the Conference Secretary with your Submission ID, passport name, nationality and passport number"
+    ],
+    "exploreHeading": "Around Lahore",
+    "sights": [
+      {
+        "name": "Badshahi Mosque & Lahore Fort",
+        "description": "Mughal landmarks, UNESCO site"
+      },
+      {
+        "name": "Walled City",
+        "description": "Old bazaars and Wazir Khan Mosque"
+      },
+      {
+        "name": "Shalimar Gardens",
+        "description": "17th-century gardens, UNESCO site"
+      },
+      {
+        "name": "Lahore Museum",
+        "description": "Gandhara and Mughal collections"
+      },
+      {
+        "name": "Minar-e-Pakistan",
+        "description": "National monument, Greater Iqbal Park"
+      },
+      {
+        "name": "Food Street, Fort Road",
+        "description": "Dinner facing the Badshahi Mosque"
+      }
+    ]
+  },
+  "contact": {
+    "heroTitle": "Contact us",
+    "heroSubtitle": "Please include your Submission ID in all correspondence.",
+    "secretariatTitle": "SITED Secretariat",
+    "addressLines": [
+      "Punjab Tianjin University of Technology,",
+      "Civil Defence Road, Block 1, Sector C-II,",
+      "Township, Lahore 54770, Pakistan"
+    ],
+    "footerAddress": "Punjab Tianjin University of Technology, Civil Defence Road, Block 1, Sector C-II, Township, Lahore 54770",
+    "phoneDisplay": "+92 42 9933 2438",
+    "phoneExt": "(Ext. 304, 104)",
+    "footerPhoneExt": "(Ext. 304)",
+    "email": "sited@ptut.edu.pk",
+    "mapEmbedUrl": "https://maps.google.com/maps?q=Punjab%20Tianjin%20University%20of%20Technology%2C%20Sector%20C-II%2C%20Township%2C%20Lahore&z=16&output=embed",
+    "organisersHeading": "Organizers",
+    "organisers": [
+      {
+        "name": "Prof. Dr. Muhammad Usman Rashid",
+        "role": "Conference Chair",
+        "affiliation": "Dean, Faculty of Civil & Architectural Engineering Technology, PTUT",
+        "note": "",
+        "email": "usman.rashid@ptut.edu.pk",
+        "mailtoEmail": "",
+        "linkLabel": "LinkedIn Profile",
+        "linkUrl": "https://www.linkedin.com/in/dr-muhammad-usman-rashid-889744",
+        "phone": ""
+      },
+      {
+        "name": "Prof. Dr. Tipu Sultan",
+        "role": "Conference Co-Chair",
+        "affiliation": "Dean, Faculty of Electrical, Automotive & Mechanical Engineering Technology, PTUT",
+        "note": "",
+        "email": "Tipu.sultan@ptut.edu.pk",
+        "mailtoEmail": "",
+        "linkLabel": "LinkedIn Profile",
+        "linkUrl": "https://www.linkedin.com/in/tipu-sultan-65344294",
+        "phone": ""
+      },
+      {
+        "name": "Dr. Zaigham Mushtaq",
+        "role": "Chair Technical Program Committee (TPC)",
+        "affiliation": "Associate Professor & Chairperson of Department of Software and Computer Engineering Technology, PTUT",
+        "note": "",
+        "email": "zaigham.mushtaq@ptut.edu.pk",
+        "mailtoEmail": "zaigham@ptut.edu.pk",
+        "linkLabel": "zaighammushtaq.ptut.edu.pk",
+        "linkUrl": "https://zaighammushtaq.ptut.edu.pk",
+        "phone": ""
+      },
+      {
+        "name": "Dr. Nijah Akram",
+        "role": "Conference Secretary",
+        "affiliation": "Head of Department, Architecture Engineering Technology, PTUT",
+        "note": "Programme, review and invitation letters",
+        "email": "akram.nijah@ptut.edu.pk",
+        "mailtoEmail": "",
+        "linkLabel": "LinkedIn Profile",
+        "linkUrl": "https://www.linkedin.com/in/nijah-akram-a3151a362",
+        "phone": ""
+      },
+      {
+        "name": "Engr. M. Junaid Saleem",
+        "role": "Member/ Focal Person",
+        "affiliation": "Head of Department, Fashion Design & Textiles Engineering Technology, PTUT",
+        "note": "Submissions and portal",
+        "email": "junaid.saleem@ptut.edu.pk",
+        "mailtoEmail": "",
+        "linkLabel": "LinkedIn Profile",
+        "linkUrl": "https://www.linkedin.com/in/muhammad-junaid-saleem-89163a67",
+        "phone": ""
+      },
+      {
+        "name": "Mr. Hafiz Muhammad Ateeq Ur Rehman",
+        "role": "Member/ Focal Person",
+        "affiliation": "Deputy Director Academics, PTUT",
+        "note": "Submissions and portal",
+        "email": "ateeq.rehman@ptut.edu.pk",
+        "mailtoEmail": "",
+        "linkLabel": "",
+        "linkUrl": "",
+        "phone": "+92 42 9933 2438, Ext. 304"
+      }
+    ],
+    "querySectionTitle": "Send Us a Query",
+    "querySectionIntro": "Have a question, lost your Submission ID, or need to correct a submitted detail? Write to us below."
+  },
+  "tracks": [
+    {
+      "id": "track-05",
+      "no": "01",
+      "slug": "civil-construction-infrastructure",
+      "aliases": [
+        "civil-engineering-infrastructure",
+        "civil-engineering-construction-infrastructure-technologies"
+      ],
+      "chair": "Prof. Dr. Muhammad Usman Rashid",
+      "chairUsername": "chair_civil",
+      "title": "Civil Engineering, Construction & Infrastructure Technologies",
+      "image": "/images/themes/theme-05-civil-engineering.jpg",
+      "summary": "Addresses structural and geotechnical engineering, transportation infrastructure, water resources, surveying, GIS, and smart, climate-resilient construction.",
+      "overview": "This track focuses on the planning, design, execution, and preservation of civil infrastructure essential for sustainable societal development. We invite researchers and practitioners to submit work on advanced structural design, geotechnical innovations, transportation networks, hydraulic engineering, water resource management, GIS applications, and digital construction methodologies ensuring resilience against natural hazards and climate change.",
+      "topics": [
+        "Civil engineering technology & materials",
+        "Structural health monitoring & retrofitting",
+        "Geotechnical & foundation engineering",
+        "Transportation engineering & highway materials",
+        "Hydrology, water resources & flood management",
+        "Surveying, geodesy, photogrammetry & GIS",
+        "Sustainable construction materials & circular economy",
+        "BIM & digital twin in construction",
+        "Smart cities & resilient infrastructure"
+      ],
+      "active": true,
+      "archived": false,
+      "updatedAt": "2026-11-25T10:22:31.418Z"
+    },
+    {
+      "id": "track-03",
+      "no": "02",
+      "slug": "mechanical-manufacturing-industrial",
+      "aliases": [
+        "mechanical-manufacturing-industrial-technologies"
+      ],
+      "chair": "Prof. Dr. Tipu Sultan",
+      "chairUsername": "",
+      "title": "Mechanical, Manufacturing & Industrial Technologies",
+      "image": "/images/themes/theme-03-mechanical-manufacturing.jpg",
+      "summary": "Focuses on smart and additive manufacturing, industrial automation, mechatronics, advanced materials, and product development driving Industry 4.0 and 5.0.",
+      "overview": "This track covers the comprehensive lifecycle of mechanical and industrial systems—from design and material selection to production, automation, and operational optimization. We invite original papers exploring smart factories, 3D printing/additive manufacturing, mechatronics, robotics, advanced composite materials, and product lifecycle engineering aligned with the global shift toward Industry 4.0 and human-centric Industry 5.0.",
+      "topics": [
+        "Mechanical engineering technology",
+        "Advanced & smart manufacturing processes",
+        "Additive manufacturing (3D printing)",
+        "Industrial automation, robotics & CIM",
+        "Mechatronics & electro-mechanical design",
+        "Advanced materials & characterization",
+        "Product design, CAD/CAM/CAE & optimization",
+        "Industry 4.0, digital manufacturing & Industry 5.0",
+        "Operations research & industrial systems engineering"
+      ],
+      "active": true,
+      "archived": false,
+      "updatedAt": "2026-11-25T10:22:40.724Z"
+    },
+    {
+      "id": "track-01",
+      "no": "03",
+      "slug": "ai-computing-digital-technologies",
+      "aliases": [
+        "ai-secure-cloud-digital-technologies"
+      ],
+      "chair": "Dr. Zaigham Mushtaq",
+      "chairUsername": "chair_ai",
+      "title": "Artificial Intelligence, Computing & Digital Technologies",
+      "image": "/images/themes/theme-01-ai-computing.jpg",
+      "summary": "Explores intelligent, data-driven systems and modern software engineering, from machine learning and generative AI to cybersecurity, cloud/edge computing, IoT, and digital twins.",
+      "overview": "This track brings together cutting-edge research and applied innovations in intelligent, connected, and secure software systems. We welcome scholarly contributions on generative AI, deep learning, statistical data science, scalable cloud and edge infrastructure, full-stack software architectures, the Internet of Things (IoT), and cybersecurity practices safeguarding digital ecosystems. Applied case studies and industry-deployed prototypes are warmly encouraged.",
+      "topics": [
+        "Artificial intelligence & deep learning",
+        "Generative AI and large language models (LLMs)",
+        "Machine learning, data science & analytics",
+        "Cybersecurity, cryptography & threat intelligence",
+        "Cloud, edge & distributed computing",
+        "Internet of Things (IoT) & sensor networks",
+        "Full-stack software engineering & web platforms",
+        "Digital twins, blockchain & distributed ledgers",
+        "Extended reality (XR), AR/VR & immersive tech"
+      ],
+      "active": true,
+      "archived": false,
+      "updatedAt": "2026-11-25T10:22:21.121Z"
+    },
+    {
+      "id": "track-06",
+      "no": "04",
+      "slug": "architecture-built-environment",
+      "aliases": [
+        "architecture-built-environment-sustainable-design"
+      ],
+      "chair": "Dr. Nijah Akram",
+      "chairUsername": "",
+      "title": "Architecture, Built Environment & Sustainable Design",
+      "image": "/images/themes/theme-06-architecture-sustainable.jpg",
+      "summary": "Explores sustainable architectural design, urban planning, heritage preservation, vernacular architecture, and energy-efficient building systems.",
+      "overview": "This track highlights innovative, human-centric design philosophies for spaces, buildings, and urban landscapes. We welcome papers investigating energy-efficient envelope designs, net-zero architectural practices, urban morphology, historical conservation, smart responsive facades, environmental psychology, and sustainable urbanization strategies tailored for emerging economies.",
+      "topics": [
+        "Sustainable architectural design & green buildings",
+        "Urban planning, landscape architecture & smart cities",
+        "Heritage conservation & adaptive reuse",
+        "Vernacular architecture & indigenous materials",
+        "Building energy modeling & passive design strategies",
+        "Computational design, parametric modeling & BIM",
+        "Indoor environmental quality (IEQ) & human comfort",
+        "Resilient urban design & disaster recovery"
+      ],
+      "active": true,
+      "archived": false,
+      "updatedAt": "2026-11-25T10:23:03.604Z"
+    },
+    {
+      "id": "track-02",
+      "no": "05",
+      "slug": "electrical-electronics-automation",
+      "aliases": [
+        "electrical-electronics-automation-smart-technologies"
+      ],
+      "chair": "Dr. Hafiz Muhammad Obaid",
+      "chairUsername": "",
+      "title": "Electrical, Electronics, Automation & Smart Technologies",
+      "image": "/images/themes/theme-02-electronics-automation.jpg",
+      "summary": "Covers modern power systems, renewable energy integration, smart grids, control engineering, automation, embedded systems, and industrial robotics.",
+      "overview": "This track focuses on the foundational and emerging technologies that generate, transmit, control, and consume electrical energy, alongside the electronic hardware that powers modern automation. Submissions may address power systems resilience, renewable integration, microgrids, smart metering, advanced control theory, industrial robotics, embedded systems, instrumentation, and precision electronics.",
+      "topics": [
+        "Electrical engineering technology",
+        "Power systems operation & stability",
+        "Renewable energy integration & microgrids",
+        "Smart grid technologies & advanced metering",
+        "Control systems & industrial automation",
+        "Instrumentation & precision measurement",
+        "Embedded systems & VLSI design",
+        "Power electronics & energy conversion",
+        "Robotics & autonomous electromechanical systems"
+      ],
+      "active": true,
+      "archived": false,
+      "updatedAt": "2026-11-25T10:23:14.875Z"
+    },
+    {
+      "id": "track-11",
+      "no": "06",
+      "slug": "business-management-entrepreneurship-innovation",
+      "chair": "Dr. Zaigham Mushtaq",
+      "chairUsername": "",
+      "title": "Business, Management, Entrepreneurship & Innovation",
+      "image": "/images/themes/track-11_1795602440862.jpg",
+      "summary": "Covers technology commercialization, startup ecosystems, digital supply chains, fintech, strategic management, corporate sustainability, and modern organizational leadership",
+      "overview": "This track focuses on the business models, market dynamics, and leadership strategies needed to commercialize technological breakthroughs. We invite research exploring technology-driven entrepreneurship, digital transformation in legacy industries, supply chain resilience, fintech innovations, ESG criteria, intellectual property strategies, and cross-border innovation management",
+      "topics": [
+        "Technology entrepreneurship & startup incubation",
+        "Digital business transformation & platform economies",
+        "Supply chain management & global logistics",
+        "Fintech, digital payments & blockchain applications",
+        "Strategic management & technology innovation policy",
+        "Corporate governance, ethics & ESG frameworks",
+        "Knowledge management & organizational leadership",
+        "Marketing analytics & consumer behavior in tech markets"
+      ],
+      "active": true,
+      "archived": false,
+      "createdAt": "2026-11-25T10:26:38.458Z",
+      "updatedAt": "2026-11-26T07:18:04.612Z"
+    },
+    {
+      "id": "track-07",
+      "no": "07",
+      "slug": "energy-environment-sustainable-development",
+      "aliases": [
+        "energy-environment-sustainable"
+      ],
+      "chair": "Dr. Hafiz Abdul Muqeet",
+      "chairUsername": "",
+      "title": "Energy, Environment & Sustainable Development",
+      "image": "/images/themes/theme-07-energy-sustainability.jpg",
+      "summary": "Focuses on renewable energy systems, decarbonization, waste-to-energy, circular economy, environmental monitoring, water treatment, and climate change mitigation.",
+      "overview": "This track addresses global environmental challenges and sustainable resource utilization. We seek scholarly research on clean energy conversion (solar, wind, biomass, hydrogen), industrial decarbonization, wastewater treatment, carbon capture and storage (CCS), solid waste management, environmental policy, and life-cycle sustainability assessments.",
+      "topics": [
+        "Solar, wind, hydro & bioenergy systems",
+        "Hydrogen generation, storage & fuel cells",
+        "Energy storage, batteries & supercapacitors",
+        "Carbon capture, utilization & storage (CCUS)",
+        "Environmental monitoring & pollution control",
+        "Water purification, desalination & wastewater treatment",
+        "Circular economy & industrial ecology",
+        "Climate change adaptation & environmental policies"
+      ],
+      "active": true,
+      "archived": false
+    },
+    {
+      "id": "track-08",
+      "no": "08",
+      "slug": "fashion-textile-technology",
+      "aliases": [
+        "fashion-design-textile-technology"
+      ],
+      "chair": "Engr. M. Junaid Saleem",
+      "chairUsername": "",
+      "title": "Fashion Design & Textile Technology",
+      "image": "/images/themes/theme-08-fashion-textiles.jpg",
+      "summary": "Explores smart textiles, functional fabrics, sustainable garment manufacturing, circular fashion, digital apparel design, and advanced fiber processing.",
+      "overview": "This track examines technological disruption and sustainable practices within the global textile and apparel sectors. Submissions may address smart/electronic textiles, nanotechnology in fiber finishing, waterless dyeing, natural dyes, recycled fibers, 3D virtual fashion prototyping, garment fit optimization, and ethical supply chain dynamics.",
+      "topics": [
+        "Technical & functional textiles",
+        "Smart textiles, wearable electronics & e-textiles",
+        "Sustainable apparel design & circular fashion",
+        "Advanced spinning, weaving & knitting technologies",
+        "Eco-friendly dyeing, printing & finishing techniques",
+        "Digital fashion, 3D prototyping & virtual fitting",
+        "Fiber science & biopolymer composites",
+        "Textile recycling, waste minimization & supply chains"
+      ],
+      "active": true,
+      "archived": false
+    },
+    {
+      "id": "track-09",
+      "no": "09",
+      "slug": "textile-engineering-innovation",
+      "aliases": [
+        "textile-engineering-innovation-industrial-rd",
+        "business-management-innovation"
+      ],
+      "chair": "Dr. Usman Ahmed",
+      "chairUsername": "",
+      "title": "Textile Engineering, Innovation, Industrial R&D",
+      "image": "/images/themes/theme-09-business-innovation.jpg",
+      "summary": "Advances next-generation textile materials, technical and smart e-textiles, sustainable manufacturing, and industrial R&D for high-performance applications.",
+      "overview": "This track focuses on cutting-edge breakthroughs in textile engineering, functional fabrics, and industrial research and development. We invite contributions exploring advanced textile materials, technical and smart e-textiles, textile-based composites, nanotechnology applications, wearable technologies, and sustainable, eco-friendly manufacturing processes that bridge academic innovation with industrial scalability.",
+      "topics": [
+        "Advanced Textile Materials Development",
+        "Technical Textiles and Industrial Applications",
+        "Smart and Intelligent Textiles",
+        "Functional and High-Performance Textiles",
+        "Textile-Based Composite Materials",
+        "Nanotechnology in Textile Engineering",
+        "Wearable Technology and E-Textiles",
+        "Sustainable and Eco-Friendly Textile Materials"
+      ],
+      "active": true,
+      "archived": false
+    },
+    {
+      "id": "track-10",
+      "no": "10",
+      "slug": "mathematics-applied-sciences",
+      "aliases": [
+        "education-skills-technology"
+      ],
+      "chair": "Dr. Ali Tabraiz",
+      "chairUsername": "alitabraiztc",
+      "title": "Mathematics & Applied Sciences",
+      "image": "/images/themes/theme-10-education-learning.jpg",
+      "summary": "Advances mathematical and scientific knowledge across pure and applied mathematics, computational sciences, physics, chemistry, biology, environmental and data sciences, and emerging research technologies.",
+      "overview": "This track addresses the advancement of mathematical and scientific knowledge, methods, and applications responding to dynamic academic and industry demands. Submissions may address pure and applied mathematics, mathematical modeling, computational sciences, physics, chemistry, biological sciences, environmental sciences, data science, statistical methods, emerging technologies in scientific research, and bridging the gap between theoretical sciences and modern industry requirements.",
+      "topics": [
+        "Pure Mathematics, Applied Mathematics, Mathematical Modeling and Simulation",
+        "Computational Mathematics and Numerical Analysis",
+        "Differential Equations and Dynamical Systems",
+        "Probability, Statistics, and Data Analytics",
+        "Applied Physics and Materials Sciences",
+        "Chemistry, Chemical Sciences, Environmental Sciences and Sustainability",
+        "Computational and Data-Driven Sciences",
+        "Artificial Intelligence and Machine Learning in Sciences and real life"
+      ],
+      "active": true,
+      "archived": false
+    },
+    {
+      "id": "track-04",
+      "no": "11",
+      "slug": "automotive-mobility-transportation",
+      "aliases": [
+        "automotive-mobility-transportation-technologies"
+      ],
+      "chair": "Engr. Muhammad Noman",
+      "chairUsername": "",
+      "title": "Automotive, Mobility & Transportation Technologies",
+      "image": "/images/themes/theme-04-automotive-mobility.jpg",
+      "summary": "Examines the future of transport: electric and hybrid vehicles, connected/autonomous driving, battery technology, automotive electronics, and sustainable mobility.",
+      "overview": "This track explores the transformative technologies shaping the movement of passengers and freight. We welcome research on electric vehicles (EVs), hybrid powertrains, battery management systems, intelligent transportation systems (ITS), automotive embedded software, sensor fusion for autonomous vehicles, and sustainable urban mobility policies designed for low-emission transport networks.",
+      "topics": [
+        "Automotive engineering technology",
+        "Electric (EV) & hybrid electric vehicles (HEV)",
+        "Battery management systems & charging infrastructure",
+        "Intelligent & connected vehicles (V2X)",
+        "Automotive electronics & telemetry",
+        "Autonomous vehicle systems & computer vision",
+        "Intelligent transportation systems (ITS)",
+        "Sustainable urban transit & smart mobility"
+      ],
+      "active": true,
+      "archived": false,
+      "updatedAt": "2026-11-26T07:18:23.227Z"
+    },
+    {
+      "id": "track-12",
+      "no": "12",
+      "slug": "others",
+      "chair": "Dr. Zaigham Mushtaq",
+      "chairUsername": "",
+      "title": "Others",
+      "image": "/images/themes/track-12_1795602524915.jpg",
+      "summary": "",
+      "overview": "",
+      "topics": [],
+      "active": true,
+      "archived": false,
+      "createdAt": "2026-11-25T10:28:44.826Z",
+      "updatedAt": "2026-11-25T10:28:44.922Z"
+    }
+  ],
+  "committee": [
+    {
+      "id": "cm-patron",
+      "order": 0,
+      "featured": true,
+      "name": "Prof. Dr. Adeel Akram",
+      "badge": "Patron-in-Chief",
+      "badgeStyle": "chair",
+      "role": "Vice Chancellor, PTUT Lahore",
+      "department": "",
+      "trackTitle": "",
+      "quote": "Our vision is to foster a culture of academic excellence, research, and innovation by bringing together diverse perspectives and expertise. Through collaboration and knowledge exchange, we aim to contribute meaningfully to technological advancement and sustainable development.",
+      "credentials": "Ph.D. in Engineering · Senior Member IEEE · Academic Leader",
+      "photo": "/images/committee/dr-adeel-akram.jpg",
+      "email": "",
+      "active": true
+    },
+    {
+      "id": "cm-01",
+      "order": 1,
+      "featured": false,
+      "name": "Prof. Dr. Muhammad Usman Rashid",
+      "badge": "Conference Chair",
+      "badgeStyle": "chair",
+      "role": "Dean, Faculty of Civil & Architectural Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Civil Engineering, Construction & Infrastructure Technologies",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/dr-usman-rashid.jpg",
+      "email": "usman.rashid@ptut.edu.pk",
+      "active": true
+    },
+    {
+      "id": "cm-02",
+      "order": 2,
+      "featured": false,
+      "name": "Prof. Dr. Tipu Sultan",
+      "badge": "Conference Co-Chair",
+      "badgeStyle": "chair",
+      "role": "Dean, Faculty of Electrical, Automotive & Mechanical Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Mechanical, Manufacturing & Industrial Technologies",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/dr-tipu-sultan.jpg",
+      "email": "tipu.sultan@ptut.edu.pk",
+      "active": true
+    },
+    {
+      "id": "cm-03",
+      "order": 3,
+      "featured": false,
+      "name": "Dr. Zaigham Mushtaq",
+      "badge": "Chair Technical Program Committee (TPC)",
+      "badgeStyle": "chair",
+      "role": "Associate Professor & Chairperson of Department of Software and Computer Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Artificial Intelligence, Computing & Digital Technologies",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/dr-zaigham-mushtaq.jpg",
+      "email": "zaigham@ptut.edu.pk",
+      "active": true
+    },
+    {
+      "id": "cm-04",
+      "order": 4,
+      "featured": false,
+      "name": "Dr. Nijah Akram",
+      "badge": "Conference Secretary",
+      "badgeStyle": "chair",
+      "role": "Head of Department, Architecture Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Architecture, Built Environment & Sustainable Design",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/dr-nijah-akram.png",
+      "email": "akram.nijah@ptut.edu.pk",
+      "active": true
+    },
+    {
+      "id": "cm-05",
+      "order": 5,
+      "featured": false,
+      "name": "Dr. Hafiz Muhammad Obaid",
+      "badge": "Member",
+      "badgeStyle": "default",
+      "role": "Assistant Professor & Head, Electrical Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Electrical, Electronics, Automation & Smart Technologies",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/dr-hafiz-muhammad-obaid.png",
+      "email": "",
+      "active": true
+    },
+    {
+      "id": "cm-06",
+      "order": 6,
+      "featured": false,
+      "name": "Dr. Hafiz Abdul Muqeet",
+      "badge": "Member",
+      "badgeStyle": "default",
+      "role": "Chief Laboratory Instructor, Department of Electrical Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Energy, Environment & Sustainable Development",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/dr-hafiz-abdul-mouqeet.jpg",
+      "email": "",
+      "active": true
+    },
+    {
+      "id": "cm-07",
+      "order": 7,
+      "featured": false,
+      "name": "Dr. Usman Ahmed",
+      "badge": "Member",
+      "badgeStyle": "default",
+      "role": "Lecturer, Garment Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Textile Engineering, Innovation, Industrial R&D",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/dr-usman-ahmed.jpg",
+      "email": "",
+      "active": true,
+      "updatedAt": "2026-12-03T07:25:17.273Z"
+    },
+    {
+      "id": "cm-08",
+      "order": 8,
+      "featured": false,
+      "name": "Dr. Ali Tabraiz",
+      "badge": "Member",
+      "badgeStyle": "default",
+      "role": "Assistant Professor, Faculty of Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Mathematics & Applied Sciences",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/dr-ali-tabraiz.jpg",
+      "email": "",
+      "active": true
+    },
+    {
+      "id": "cm-09",
+      "order": 9,
+      "featured": false,
+      "name": "Engr. Muhammad Noman",
+      "badge": "Member",
+      "badgeStyle": "default",
+      "role": "Head of Department, Automotive Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Automotive, Mobility & Transportation Technologies",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/engr-muhammad-noman.png",
+      "email": "",
+      "active": true
+    },
+    {
+      "id": "cm-10",
+      "order": 10,
+      "featured": false,
+      "name": "Engr. M. Junaid Saleem",
+      "badge": "Member/ Focal Person",
+      "badgeStyle": "default",
+      "role": "Head of Department, Fashion Design & Textiles Engineering Technology",
+      "department": "PTUT Lahore",
+      "trackTitle": "Fashion Design & Textile Technology",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/engr-junaid-saleem.jpg",
+      "email": "junaid.saleem@ptut.edu.pk",
+      "active": true
+    },
+    {
+      "id": "cm-11",
+      "order": 11,
+      "featured": false,
+      "name": "Hafiz Muhammad Ateeq Ur Rehman",
+      "badge": "Member/ Focal Person",
+      "badgeStyle": "default",
+      "role": "Deputy Director Academics",
+      "department": "PTUT Lahore",
+      "trackTitle": "",
+      "quote": "",
+      "credentials": "",
+      "photo": "/images/committee/ateeq-ur-rehman.jpg",
+      "email": "ateeq.rehman@ptut.edu.pk",
+      "active": true,
+      "updatedAt": "2026-12-03T10:31:59.143Z"
+    }
+  ],
+  "updatedAt": "2026-12-03T10:31:59.153Z",
+  "updatedBy": "admin"
+}

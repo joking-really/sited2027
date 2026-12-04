@@ -23,12 +23,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 3,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.573Z",
-      "updatedAt": "2026-12-01T10:40:17.784Z"
+      "updatedAt": "2026-12-03T10:31:59.174Z"
     },
     {
       "id": "sited-dates",
@@ -59,12 +59,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 1,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.576Z",
-      "updatedAt": "2026-12-01T10:40:17.799Z"
+      "updatedAt": "2026-12-03T10:31:59.203Z"
     },
     {
       "id": "sited-fees",
@@ -90,12 +90,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.578Z",
-      "updatedAt": "2026-12-01T10:40:17.812Z"
+      "updatedAt": "2026-12-03T10:31:59.224Z"
     },
     {
       "id": "sited-submission-guidelines",
@@ -115,12 +115,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 5,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.579Z",
-      "updatedAt": "2026-12-01T10:40:17.824Z"
+      "updatedAt": "2026-12-03T10:31:59.249Z"
     },
     {
       "id": "sited-ethics-review",
@@ -140,12 +140,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 3,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.581Z",
-      "updatedAt": "2026-12-01T10:40:17.835Z"
+      "updatedAt": "2026-12-03T10:31:59.268Z"
     },
     {
       "id": "sited-tracks-summary",
@@ -169,12 +169,12 @@
       ],
       "noSplit": true,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 1,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.583Z",
-      "updatedAt": "2026-12-01T10:40:17.844Z"
+      "updatedAt": "2026-12-03T10:31:59.286Z"
     },
     {
       "id": "sited-track-01",
@@ -201,12 +201,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 3,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.587Z",
-      "updatedAt": "2026-12-01T10:40:17.854Z"
+      "updatedAt": "2026-12-03T10:31:59.304Z"
     },
     {
       "id": "sited-track-02",
@@ -233,12 +233,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.590Z",
-      "updatedAt": "2026-12-01T10:40:17.864Z"
+      "updatedAt": "2026-12-03T10:31:59.320Z"
     },
     {
       "id": "sited-track-03",
@@ -265,12 +265,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 4,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.592Z",
-      "updatedAt": "2026-12-01T10:40:17.873Z"
+      "updatedAt": "2026-12-03T10:31:59.338Z"
     },
     {
       "id": "sited-track-04",
@@ -296,12 +296,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.595Z",
-      "updatedAt": "2026-12-01T10:40:17.883Z"
+      "updatedAt": "2026-12-03T10:31:59.354Z"
     },
     {
       "id": "sited-track-05",
@@ -328,12 +328,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 3,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.598Z",
-      "updatedAt": "2026-12-01T10:40:17.894Z"
+      "updatedAt": "2026-12-03T10:31:59.368Z"
     },
     {
       "id": "sited-track-06",
@@ -359,12 +359,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 3,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.600Z",
-      "updatedAt": "2026-12-01T10:40:17.903Z"
+      "updatedAt": "2026-12-03T10:31:59.380Z"
     },
     {
       "id": "sited-track-07",
@@ -390,12 +390,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.604Z",
-      "updatedAt": "2026-12-01T10:40:17.914Z"
+      "updatedAt": "2026-12-03T10:31:59.392Z"
     },
     {
       "id": "sited-track-08",
@@ -421,12 +421,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.607Z",
-      "updatedAt": "2026-12-01T10:40:17.924Z"
+      "updatedAt": "2026-12-03T10:31:59.404Z"
     },
     {
       "id": "sited-track-09",
@@ -452,12 +452,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.610Z",
-      "updatedAt": "2026-12-01T10:40:17.936Z"
+      "updatedAt": "2026-12-03T10:31:59.416Z"
     },
     {
       "id": "sited-track-10",
@@ -483,12 +483,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 3,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.613Z",
-      "updatedAt": "2026-12-01T10:40:17.946Z"
+      "updatedAt": "2026-12-03T10:31:59.429Z"
     },
     {
       "id": "sited-venue-travel",
@@ -508,12 +508,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
-      "chunkCount": 3,
+      "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.616Z",
-      "updatedAt": "2026-12-01T10:40:17.979Z"
+      "updatedAt": "2026-12-03T10:31:59.469Z"
     },
     {
       "id": "sited-committee-contact",
@@ -551,12 +551,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
-      "chunkCount": 7,
+      "chunkCount": 12,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.619Z",
-      "updatedAt": "2026-12-01T10:40:17.988Z"
+      "updatedAt": "2026-12-03T10:31:59.480Z"
     },
     {
       "id": "sited-paper-tracking",
@@ -576,12 +576,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 20,
+      "version": 21,
       "status": "indexed",
       "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-10T19:34:02.624Z",
-      "updatedAt": "2026-12-01T10:40:17.998Z"
+      "updatedAt": "2026-12-03T10:31:59.493Z"
     },
     {
       "id": "sited-track-11",
@@ -607,12 +607,12 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 6,
+      "version": 7,
       "status": "indexed",
       "chunkCount": 2,
       "error": null,
       "createdAt": "2026-11-26T12:20:07.289Z",
-      "updatedAt": "2026-12-01T10:40:17.957Z"
+      "updatedAt": "2026-12-03T10:31:59.443Z"
     },
     {
       "id": "sited-track-12",
@@ -630,204 +630,15 @@
       ],
       "noSplit": false,
       "enabled": true,
-      "version": 6,
+      "version": 7,
       "status": "indexed",
       "chunkCount": 1,
       "error": null,
       "createdAt": "2026-11-26T12:20:07.295Z",
-      "updatedAt": "2026-12-01T10:40:17.968Z"
+      "updatedAt": "2026-12-03T10:31:59.456Z"
     }
   ],
   "indexingJobs": [
-    {
-      "id": "job_1795707531243_7c7f7b",
-      "docId": "sited-track-08",
-      "docTitle": "Track 08: Fashion Design & Textile Technology",
-      "status": "completed",
-      "startedAt": "2026-11-26T15:38:51.243Z",
-      "completedAt": "2026-11-26T15:38:51.253Z",
-      "chunkCount": 2
-    },
-    {
-      "id": "job_1795707531253_ce4572",
-      "docId": "sited-track-09",
-      "docTitle": "Track 09: Textile Engineering, Innovation, Industrial R&D",
-      "status": "completed",
-      "startedAt": "2026-11-26T15:38:51.253Z",
-      "completedAt": "2026-11-26T15:38:51.263Z",
-      "chunkCount": 2
-    },
-    {
-      "id": "job_1795707531263_536e52",
-      "docId": "sited-track-10",
-      "docTitle": "Track 10: Mathematics & Applied Sciences",
-      "status": "completed",
-      "startedAt": "2026-11-26T15:38:51.264Z",
-      "completedAt": "2026-11-26T15:38:51.273Z",
-      "chunkCount": 3
-    },
-    {
-      "id": "job_1795707531273_e99fd1",
-      "docId": "sited-track-11",
-      "docTitle": "Track 11: Automotive, Mobility & Transportation Technologies",
-      "status": "completed",
-      "startedAt": "2026-11-26T15:38:51.273Z",
-      "completedAt": "2026-11-26T15:38:51.284Z",
-      "chunkCount": 2
-    },
-    {
-      "id": "job_1795707531284_876e0e",
-      "docId": "sited-track-12",
-      "docTitle": "Track 12: Others",
-      "status": "completed",
-      "startedAt": "2026-11-26T15:38:51.284Z",
-      "completedAt": "2026-11-26T15:38:51.294Z",
-      "chunkCount": 1
-    },
-    {
-      "id": "job_1795707531294_fbdb1b",
-      "docId": "sited-venue-travel",
-      "docTitle": "Venue, Travel, Accommodation & Visa Information",
-      "status": "completed",
-      "startedAt": "2026-11-26T15:38:51.294Z",
-      "completedAt": "2026-11-26T15:38:51.303Z",
-      "chunkCount": 3
-    },
-    {
-      "id": "job_1795707531303_863982",
-      "docId": "sited-committee-contact",
-      "docTitle": "Organizing Committee & Conference Secretariat Contacts",
-      "status": "completed",
-      "startedAt": "2026-11-26T15:38:51.303Z",
-      "completedAt": "2026-11-26T15:38:51.312Z",
-      "chunkCount": 7
-    },
-    {
-      "id": "job_1795707531312_1fb7d0",
-      "docId": "sited-paper-tracking",
-      "docTitle": "Paper Tracking Portal & Submission Status Guidance",
-      "status": "completed",
-      "startedAt": "2026-11-26T15:38:51.312Z",
-      "completedAt": "2026-11-26T15:38:51.322Z",
-      "chunkCount": 2
-    },
-    {
-      "id": "job_1796024550018_3806c6",
-      "docId": "sited-overview",
-      "docTitle": "SITED 2027 Conference Overview & Mission",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.018Z",
-      "completedAt": "2026-11-30T07:42:30.032Z",
-      "chunkCount": 3
-    },
-    {
-      "id": "job_1796024550032_3baaf1",
-      "docId": "sited-dates",
-      "docTitle": "Important Dates & Deadlines for SITED 2027",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.032Z",
-      "completedAt": "2026-11-30T07:42:30.044Z",
-      "chunkCount": 1
-    },
-    {
-      "id": "job_1796024550044_994532",
-      "docId": "sited-fees",
-      "docTitle": "Registration Fees & Payment Guidelines",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.045Z",
-      "completedAt": "2026-11-30T07:42:30.055Z",
-      "chunkCount": 2
-    },
-    {
-      "id": "job_1796024550055_1a5a0c",
-      "docId": "sited-submission-guidelines",
-      "docTitle": "Call for Papers & Three-Stage Submission Workflow",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.055Z",
-      "completedAt": "2026-11-30T07:42:30.066Z",
-      "chunkCount": 5
-    },
-    {
-      "id": "job_1796024550066_134ae8",
-      "docId": "sited-ethics-review",
-      "docTitle": "Peer Review Process, Research Ethics & Similarity Policy",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.066Z",
-      "completedAt": "2026-11-30T07:42:30.075Z",
-      "chunkCount": 3
-    },
-    {
-      "id": "job_1796024550075_6936a0",
-      "docId": "sited-tracks-summary",
-      "docTitle": "The 12 SITED 2027 Conference Tracks & Research Scopes",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.075Z",
-      "completedAt": "2026-11-30T07:42:30.084Z",
-      "chunkCount": 1
-    },
-    {
-      "id": "job_1796024550084_2e6e94",
-      "docId": "sited-track-01",
-      "docTitle": "Track 01: Civil Engineering, Construction & Infrastructure Technologies",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.085Z",
-      "completedAt": "2026-11-30T07:42:30.094Z",
-      "chunkCount": 3
-    },
-    {
-      "id": "job_1796024550095_1b95b7",
-      "docId": "sited-track-02",
-      "docTitle": "Track 02: Mechanical, Manufacturing & Industrial Technologies",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.095Z",
-      "completedAt": "2026-11-30T07:42:30.103Z",
-      "chunkCount": 2
-    },
-    {
-      "id": "job_1796024550104_6db4f9",
-      "docId": "sited-track-03",
-      "docTitle": "Track 03: Artificial Intelligence, Computing & Digital Technologies",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.104Z",
-      "completedAt": "2026-11-30T07:42:30.114Z",
-      "chunkCount": 4
-    },
-    {
-      "id": "job_1796024550115_5aa59f",
-      "docId": "sited-track-04",
-      "docTitle": "Track 04: Architecture, Built Environment & Sustainable Design",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.115Z",
-      "completedAt": "2026-11-30T07:42:30.124Z",
-      "chunkCount": 2
-    },
-    {
-      "id": "job_1796024550124_136b1e",
-      "docId": "sited-track-05",
-      "docTitle": "Track 05: Electrical, Electronics, Automation & Smart Technologies",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.125Z",
-      "completedAt": "2026-11-30T07:42:30.134Z",
-      "chunkCount": 3
-    },
-    {
-      "id": "job_1796024550134_c7ba17",
-      "docId": "sited-track-06",
-      "docTitle": "Track 06: Business, Management, Entrepreneurship & Innovation",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.134Z",
-      "completedAt": "2026-11-30T07:42:30.144Z",
-      "chunkCount": 3
-    },
-    {
-      "id": "job_1796024550144_88a9dd",
-      "docId": "sited-track-07",
-      "docTitle": "Track 07: Energy, Environment & Sustainable Development",
-      "status": "completed",
-      "startedAt": "2026-11-30T07:42:30.144Z",
-      "completedAt": "2026-11-30T07:42:30.154Z",
-      "chunkCount": 2
-    },
     {
       "id": "job_1796024550154_81aed8",
       "docId": "sited-track-08",
@@ -1088,7 +899,196 @@
       "startedAt": "2026-12-01T10:40:17.998Z",
       "completedAt": "2026-12-01T10:40:18.008Z",
       "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919177_a1d89c",
+      "docId": "sited-overview",
+      "docTitle": "SITED 2027 Conference Overview & Mission",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.177Z",
+      "completedAt": "2026-12-03T10:31:59.202Z",
+      "chunkCount": 3
+    },
+    {
+      "id": "job_1796293919203_824358",
+      "docId": "sited-dates",
+      "docTitle": "Important Dates & Deadlines for SITED 2027",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.203Z",
+      "completedAt": "2026-12-03T10:31:59.224Z",
+      "chunkCount": 1
+    },
+    {
+      "id": "job_1796293919224_81aac4",
+      "docId": "sited-fees",
+      "docTitle": "Registration Fees & Payment Guidelines",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.225Z",
+      "completedAt": "2026-12-03T10:31:59.249Z",
+      "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919249_ad220f",
+      "docId": "sited-submission-guidelines",
+      "docTitle": "Call for Papers & Three-Stage Submission Workflow",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.250Z",
+      "completedAt": "2026-12-03T10:31:59.268Z",
+      "chunkCount": 5
+    },
+    {
+      "id": "job_1796293919268_f049b0",
+      "docId": "sited-ethics-review",
+      "docTitle": "Peer Review Process, Research Ethics & Similarity Policy",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.268Z",
+      "completedAt": "2026-12-03T10:31:59.286Z",
+      "chunkCount": 3
+    },
+    {
+      "id": "job_1796293919286_bd4658",
+      "docId": "sited-tracks-summary",
+      "docTitle": "The 12 SITED 2027 Conference Tracks & Research Scopes",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.286Z",
+      "completedAt": "2026-12-03T10:31:59.304Z",
+      "chunkCount": 1
+    },
+    {
+      "id": "job_1796293919304_846901",
+      "docId": "sited-track-01",
+      "docTitle": "Track 01: Civil Engineering, Construction & Infrastructure Technologies",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.304Z",
+      "completedAt": "2026-12-03T10:31:59.320Z",
+      "chunkCount": 3
+    },
+    {
+      "id": "job_1796293919320_309105",
+      "docId": "sited-track-02",
+      "docTitle": "Track 02: Mechanical, Manufacturing & Industrial Technologies",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.321Z",
+      "completedAt": "2026-12-03T10:31:59.338Z",
+      "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919338_21e928",
+      "docId": "sited-track-03",
+      "docTitle": "Track 03: Artificial Intelligence, Computing & Digital Technologies",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.338Z",
+      "completedAt": "2026-12-03T10:31:59.353Z",
+      "chunkCount": 4
+    },
+    {
+      "id": "job_1796293919354_894b28",
+      "docId": "sited-track-04",
+      "docTitle": "Track 04: Architecture, Built Environment & Sustainable Design",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.354Z",
+      "completedAt": "2026-12-03T10:31:59.368Z",
+      "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919368_7f7420",
+      "docId": "sited-track-05",
+      "docTitle": "Track 05: Electrical, Electronics, Automation & Smart Technologies",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.368Z",
+      "completedAt": "2026-12-03T10:31:59.380Z",
+      "chunkCount": 3
+    },
+    {
+      "id": "job_1796293919380_e22793",
+      "docId": "sited-track-06",
+      "docTitle": "Track 06: Business, Management, Entrepreneurship & Innovation",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.380Z",
+      "completedAt": "2026-12-03T10:31:59.392Z",
+      "chunkCount": 3
+    },
+    {
+      "id": "job_1796293919392_6ccfff",
+      "docId": "sited-track-07",
+      "docTitle": "Track 07: Energy, Environment & Sustainable Development",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.392Z",
+      "completedAt": "2026-12-03T10:31:59.404Z",
+      "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919404_cf4bcf",
+      "docId": "sited-track-08",
+      "docTitle": "Track 08: Fashion Design & Textile Technology",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.404Z",
+      "completedAt": "2026-12-03T10:31:59.416Z",
+      "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919417_951896",
+      "docId": "sited-track-09",
+      "docTitle": "Track 09: Textile Engineering, Innovation, Industrial R&D",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.417Z",
+      "completedAt": "2026-12-03T10:31:59.429Z",
+      "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919429_221d5d",
+      "docId": "sited-track-10",
+      "docTitle": "Track 10: Mathematics & Applied Sciences",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.429Z",
+      "completedAt": "2026-12-03T10:31:59.443Z",
+      "chunkCount": 3
+    },
+    {
+      "id": "job_1796293919443_689abd",
+      "docId": "sited-track-11",
+      "docTitle": "Track 11: Automotive, Mobility & Transportation Technologies",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.443Z",
+      "completedAt": "2026-12-03T10:31:59.456Z",
+      "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919456_20bfbb",
+      "docId": "sited-track-12",
+      "docTitle": "Track 12: Others",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.456Z",
+      "completedAt": "2026-12-03T10:31:59.469Z",
+      "chunkCount": 1
+    },
+    {
+      "id": "job_1796293919469_2acfea",
+      "docId": "sited-venue-travel",
+      "docTitle": "Venue, Travel, Accommodation & Visa Information",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.469Z",
+      "completedAt": "2026-12-03T10:31:59.480Z",
+      "chunkCount": 2
+    },
+    {
+      "id": "job_1796293919480_1ed946",
+      "docId": "sited-committee-contact",
+      "docTitle": "Organizing Committee & Conference Secretariat Contacts",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.480Z",
+      "completedAt": "2026-12-03T10:31:59.493Z",
+      "chunkCount": 12
+    },
+    {
+      "id": "job_1796293919493_4e1d07",
+      "docId": "sited-paper-tracking",
+      "docTitle": "Paper Tracking Portal & Submission Status Guidance",
+      "status": "completed",
+      "startedAt": "2026-12-03T10:31:59.493Z",
+      "completedAt": "2026-12-03T10:31:59.504Z",
+      "chunkCount": 2
     }
   ],
-  "updatedAt": "2026-12-01T10:40:18.008Z"
+  "updatedAt": "2026-12-03T10:31:59.504Z"
 }

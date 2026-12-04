@@ -19,10 +19,12 @@
       <div class="wrap hero__grid">
         <div>
           <h1 class="hero__title">
-            <span class="hero__lead">1<sup>st</sup> International Conference on</span>
+            <span class="hero__lead">%%HERO_LEAD_HTML%%</span>
+            <!-- @site:hero-title:start -->
             <span class="hero__title-line">Science, Innovation, </span>
             <span class="hero__title-line">Technology, Engineering </span>
             <span class="hero__title-line"> and Development</span>
+            <!-- @site:hero-title:end -->
           </h1>
           <div class="hero__date">
             <span class="hero__date-icon-box" aria-hidden="true">
@@ -51,27 +53,30 @@
     <section class="section">
       <div class="wrap">
         <div class="section__head">
-          <h2>About the conference</h2>
+          <h2>%%HOME_ABOUT_HEADING%%</h2>
         </div>
         <div class="split">
           <div class="lede">
+            <!-- @site:home-about:start -->
             <p>Punjab Tianjin University of Technology (PTUT), Lahore, hosts SITED 2027, a multidisciplinary forum on
               the development, application and societal impact of technology. It brings together researchers, academics,
               industry professionals, policymakers and students to share research and practical solutions.</p>
             <p>The conference runs on %%DATE_CONFERENCE_RANGE%% in hybrid mode across multiple tracks. All full papers
               are
               double-blind reviewed, and registered papers are published in the proceedings with an ISBN and e-ISBN.</p>
+            <!-- @site:home-about:end -->
           </div>
           <aside class="card">
             <h3><svg class="icon">
                 <use href="#i-book" />
-              </svg>Contributions invited</h3>
+              </svg>%%HOME_CONTRIBUTIONS_HEADING%%</h3>
             <ul class="tick-list">
+              <!-- @site:home-contributions:start -->
               <li>Original Research papers</li>
               <li>Review articles</li>
+              <!-- @site:home-contributions:end -->
             </ul>
-            <p class="muted small">Submissions are in English and follow three stages: abstract, full paper and
-              camera-ready paper.</p>
+            <p class="muted small">%%HOME_CONTRIBUTIONS_NOTE%%</p>
             <a class="link-arrow" href="/guidelines">Author guidelines</a>
           </aside>
         </div>
@@ -82,7 +87,7 @@
 
       <div class="wrap">
         <div class="section__head">
-          <h2>Submission timeline</h2>
+          <h2>%%HOME_TIMELINE_HEADING%%</h2>
         </div>
 
         <ol class="timeline timeline--row">
@@ -132,8 +137,8 @@
     <section class="section section--alt" id="themes">
       <div class="wrap">
         <div class="section__head">
-          <h2>Conference Tracks</h2>
-          <p>Select a track to view its full scope, topics, and chair details.</p>
+          <h2>%%HOME_TRACKS_HEADING%%</h2>
+          <p>%%HOME_TRACKS_SUBHEADING%%</p>
         </div>
         <div class="theme-grid">
           <!-- @track-cards -->
@@ -144,10 +149,11 @@
     <section class="section">
       <div class="wrap">
         <div class="section__head">
-          <h2>Registration fees</h2>
-          <p>Per paper. At least one author registers by %%DATE_EARLY_BIRD%%.</p>
+          <h2>%%HOME_FEES_HEADING%%</h2>
+          <p>%%HOME_FEES_SUBHEADING%%</p>
         </div>
         <div class="fee-tiles">
+          <!-- @site:home-fees:start -->
           <div class="fee-tile">
             <div class="fee-tile__who">Local author</div>
             <div class="fee-tile__amount">PKR 5,000</div>
@@ -164,6 +170,7 @@
             <div class="fee-tile__who">International student</div>
             <div class="fee-tile__amount">US $100</div>
           </div>
+          <!-- @site:home-fees:end -->
         </div>
         <p style="margin-top:1.25rem"><a class="link-arrow" href="/dates-fees">Dates &amp; registration details</a></p>
       </div>
@@ -172,8 +179,8 @@
     <section class="section section--alt" id="committee">
       <div class="wrap">
         <div class="section__head">
-          <h2>Organizing Committee</h2>
-          <p>Distinguished leadership and academic committee guiding SITED 2027.</p>
+          <h2>%%HOME_COMMITTEE_HEADING%%</h2>
+          <p>%%HOME_COMMITTEE_SUBHEADING%%</p>
         </div>
 
         <!-- @committee-members -->
@@ -185,7 +192,7 @@
       <div class="wrap">
         <div class="cta-band">
           <div>
-            <h2>Submit your abstract</h2>
+            <h2>%%HOME_CTA_HEADING%%</h2>
             <p>Deadline: %%DATE_ABSTRACT_DEADLINE%%</p>
           </div>
           <div class="hero__actions">

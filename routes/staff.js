@@ -7,15 +7,17 @@ const multer = require('multer');
 const AdmZip = require('adm-zip');
 const C = require('../lib/conference');
 const store = require('../lib/store');
-const { requireStaff, reviewerNames, trackChairNames, staffRateLimit } = require('../lib/auth');
+const { requireStaff, reviewerNames, trackChairNames, staffRateLimit, startSession } = require('../lib/auth');
 const { UPLOAD_DIR, upload } = require('../lib/upload');
 const { text, httpError, isEmail } = require('../lib/validate');
 const users = require('../lib/users');
 const tracks = require('../lib/tracks');
+const committee = require('../lib/committee');
 const { logActivity, getLogs } = require('../lib/activityLogger');
 const { createNotification } = require('../lib/notifications');
 const { generateBlindPdf } = require('../lib/pdfGenerator');
 const conferenceSettings = require('../lib/conferenceSettings');
+const siteContent = require('../lib/siteContent');
 const knowledgeBase = require('../lib/ai/knowledgeBase');
 const mailer = require('../lib/mailer');
 
@@ -24,6 +26,19 @@ const admin = requireStaff('admin');
 const reviewer = requireStaff('reviewer');
 const trackChair = requireStaff('track_chair', 'admin');
 const now = () => new Date().toISOString();
+
+function syncSiteAndKb(actor) {
+  try {
+    siteContent.syncCollections(actor);
+  } catch (err) {
+    console.warn('[staff] Site content sync warning:', err?.message || err);
+  }
+  try {
+    knowledgeBase.reindexCorePages();
+  } catch (err) {
+    console.warn('[staff] Knowledge base reindex warning:', err?.message || err);
+  }
+}
 
 function dispatchEmail(fn, ...args) {
   try {
@@ -535,6 +550,7 @@ router.post('/tracks', admin, (req, res) => {
   if (!b.title) throw httpError(400, 'Track title is required.');
   
   const created = tracks.createTrack(b);
+  syncSiteAndKb(req.user);
   logActivity({
     actor: req.user,
     action: 'create_track',
@@ -549,6 +565,7 @@ router.put('/tracks/:id', admin, (req, res) => {
   const updated = tracks.updateTrack(req.params.id, req.body || {});
   if (!updated) throw httpError(404, 'Track not found.');
 
+  syncSiteAndKb(req.user);
   logActivity({
     actor: req.user,
     action: 'update_track',
@@ -560,30 +577,34 @@ router.put('/tracks/:id', admin, (req, res) => {
 });
 
 const THEMES_DIR = path.resolve(__dirname, '..', 'public', 'images', 'themes');
-if (!fs.existsSync(THEMES_DIR)) fs.mkdirSync(THEMES_DIR, { recursive: true });
+const COMMITTEE_DIR = path.resolve(__dirname, '..', 'public', 'images', 'committee');
 
-const trackImageStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, THEMES_DIR),
-  filename: (req, file, cb) => {
-    const ext = (path.extname(file.originalname) || '.jpg').toLowerCase();
-    const cleanId = String(req.params.id || 'track').replace(/[^a-zA-Z0-9_-]/g, '');
-    cb(null, `${cleanId}_${Date.now()}${ext}`);
-  }
-});
-
-const uploadTrackImage = multer({
-  storage: trackImageStorage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const allowed = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
-    const ext = (path.extname(file.originalname) || '').toLowerCase();
-    if (allowed.includes(ext) || (file.mimetype && file.mimetype.startsWith('image/'))) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only image files (.jpg, .jpeg, .png, .webp, .gif) are allowed.'));
+function createImageUploader(destDir, fallbackPrefix) {
+  if (!fs.existsSync(destDir)) fs.mkdirSync(destDir, { recursive: true });
+  return multer({
+    storage: multer.diskStorage({
+      destination: (req, file, cb) => cb(null, destDir),
+      filename: (req, file, cb) => {
+        const ext = (path.extname(file.originalname) || '.jpg').toLowerCase();
+        const cleanId = String(req.params.id || fallbackPrefix).replace(/[^a-zA-Z0-9_-]/g, '');
+        cb(null, `${cleanId}_${Date.now()}${ext}`);
+      }
+    }),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+      const allowed = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+      const ext = (path.extname(file.originalname) || '').toLowerCase();
+      if (allowed.includes(ext) || (file.mimetype && file.mimetype.startsWith('image/'))) {
+        cb(null, true);
+      } else {
+        cb(new Error('Only image files (.jpg, .jpeg, .png, .webp, .gif) are allowed.'));
+      }
     }
-  }
-});
+  });
+}
+
+const uploadTrackImage = createImageUploader(THEMES_DIR, 'track');
+const uploadCommitteeImage = createImageUploader(COMMITTEE_DIR, 'member');
 
 router.post('/tracks/:id/picture', admin, (req, res, next) => {
   uploadTrackImage.single('picture')(req, res, err => {
@@ -625,6 +646,7 @@ router.delete('/tracks/:id', admin, (req, res) => {
   const result = isPermanent ? tracks.removeTrack(req.params.id) : tracks.archiveTrack(req.params.id);
   if (!result) throw httpError(404, 'Track not found.');
 
+  syncSiteAndKb(req.user);
   logActivity({
     actor: req.user,
     action: isPermanent ? 'delete_track' : 'archive_track',
@@ -633,6 +655,92 @@ router.delete('/tracks/:id', admin, (req, res) => {
     details: `${isPermanent ? 'Permanently deleted' : 'Archived'} conference track: ${result.title}`
   });
   res.json({ ok: true, track: result });
+});
+
+// ==========================================
+// 1B. ORGANIZING COMMITTEE MANAGEMENT APIs (Admin only)
+// ==========================================
+
+router.get('/committee', admin, (req, res) => {
+  res.json(committee.getCommittee());
+});
+
+router.post('/committee', admin, (req, res) => {
+  const created = committee.createMember(req.body || {});
+  syncSiteAndKb(req.user);
+  logActivity({
+    actor: req.user,
+    action: 'create_committee_member',
+    targetType: 'committee',
+    targetId: created.id,
+    details: `Added organizing committee member: ${created.name} (${created.badge})`
+  });
+  res.status(201).json(created);
+});
+
+router.put('/committee/:id', admin, (req, res) => {
+  const updated = committee.updateMember(req.params.id, req.body || {});
+  if (!updated) throw httpError(404, 'Organizing committee member not found.');
+
+  syncSiteAndKb(req.user);
+  logActivity({
+    actor: req.user,
+    action: 'update_committee_member',
+    targetType: 'committee',
+    targetId: updated.id,
+    details: `Updated organizing committee member: ${updated.name} (${updated.badge})`
+  });
+  res.json(updated);
+});
+
+router.post('/committee/:id/picture', admin, (req, res, next) => {
+  uploadCommitteeImage.single('picture')(req, res, err => {
+    if (err) return next(httpError(400, err.message));
+    if (!req.file) return next(httpError(400, 'Please select an image file to upload.'));
+    const photoPath = `/images/committee/${req.file.filename}`;
+    const updated = committee.updateMember(req.params.id, { photo: photoPath });
+    if (!updated) return next(httpError(404, 'Organizing committee member not found.'));
+
+    syncSiteAndKb(req.user);
+    logActivity({
+      actor: req.user,
+      action: 'update_committee_picture',
+      targetType: 'committee',
+      targetId: updated.id,
+      details: `Updated photo for committee member: ${updated.name}`
+    });
+    res.json({ ok: true, member: updated, photo: photoPath });
+  });
+});
+
+router.delete('/committee/:id/picture', admin, (req, res) => {
+  const updated = committee.updateMember(req.params.id, { photo: '' });
+  if (!updated) throw httpError(404, 'Organizing committee member not found.');
+
+  syncSiteAndKb(req.user);
+  logActivity({
+    actor: req.user,
+    action: 'remove_committee_picture',
+    targetType: 'committee',
+    targetId: updated.id,
+    details: `Removed photo for committee member: ${updated.name}`
+  });
+  res.json({ ok: true, member: updated, photo: '' });
+});
+
+router.delete('/committee/:id', admin, (req, res) => {
+  const removed = committee.deleteMember(req.params.id);
+  if (!removed) throw httpError(404, 'Organizing committee member not found.');
+
+  syncSiteAndKb(req.user);
+  logActivity({
+    actor: req.user,
+    action: 'delete_committee_member',
+    targetType: 'committee',
+    targetId: removed.id,
+    details: `Deleted organizing committee member: ${removed.name}`
+  });
+  res.json({ ok: true, member: removed });
 });
 
 // ==========================================
@@ -696,8 +804,13 @@ router.post('/users', admin, (req, res) => {
 });
 
 router.put('/users/:username', admin, (req, res) => {
-  const updated = users.updateUser(req.params.username, req.body || {});
+  const origUsername = String(req.params.username || '').trim().toLowerCase();
+  const updated = users.updateUser(req.params.username, req.body || {}, { actorUsername: req.user.username });
   if (!updated) throw httpError(404, 'User not found.');
+
+  if (origUsername === String(req.user.username || '').trim().toLowerCase()) {
+    startSession(res, updated, req);
+  }
 
   logActivity({
     actor: req.user,
@@ -2277,9 +2390,107 @@ router.put('/conference/settings', admin, (req, res) => {
   res.json({ ok: true, settings: updated });
 });
 
-// Admin SMTP & Gmail OAuth2 Status / Verification / Consent Endpoints
+// Unified Website Content & Data Synchronization APIs (Admin only)
+router.get('/site-content', admin, (req, res) => {
+  res.json(siteContent.getSiteContent());
+});
+
+router.put('/site-content', admin, (req, res) => {
+  const updated = siteContent.updateSiteContent(req.body || {}, req.user);
+  try {
+    knowledgeBase.reindexCorePages();
+  } catch (err) {
+    console.warn('Knowledge base reindex after site-content update warning:', err.message);
+  }
+  logActivity({
+    actor: req.user,
+    action: 'update_site_content',
+    targetType: 'site_content',
+    targetId: 'site_content.json',
+    details: 'Admin updated unified website content and synchronized data'
+  });
+  res.json({ ok: true, content: updated });
+});
+
+router.post('/site-content/sync', admin, (req, res) => {
+  const content = siteContent.syncCollections(req.user);
+  try {
+    knowledgeBase.reindexCorePages();
+  } catch (err) {
+    console.warn('Knowledge base reindex after site-content sync warning:', err.message);
+  }
+  logActivity({
+    actor: req.user,
+    action: 'sync_site_content',
+    targetType: 'site_content',
+    targetId: 'site_content.json',
+    details: 'Admin synchronized all website data and reindexed AI knowledge base'
+  });
+  res.json({ ok: true, content });
+});
+
+router.post('/site-content/reset', admin, (req, res) => {
+  const reset = siteContent.resetSiteContent(req.user);
+  try {
+    knowledgeBase.reindexCorePages();
+  } catch (err) {
+    console.warn('Knowledge base reindex after site-content reset warning:', err.message);
+  }
+  logActivity({
+    actor: req.user,
+    action: 'reset_site_content',
+    targetType: 'site_content',
+    targetId: 'site_content.json',
+    details: 'Admin reset website content to defaults'
+  });
+  res.json({ ok: true, content: reset });
+});
+
+// Admin SMTP & Gmail OAuth2 Status / Configuration / Verification / Consent Endpoints
 router.get('/smtp/status', admin, (req, res) => {
   res.json({ config: mailer.getSafeSmtpConfig() });
+});
+
+router.put('/smtp/config', admin, async (req, res, next) => {
+  try {
+    const config = mailer.updateSmtpConfig(req.body || {});
+    logActivity({
+      actor: req.user,
+      action: 'update_smtp_config',
+      targetType: 'smtp',
+      targetId: config.host || 'smtp',
+      details: `Admin updated SMTP settings (${config.host || 'no host'}:${config.port}, user: ${config.user || 'unset'})`
+    });
+    let verifyResult = null;
+    if (req.body?.verify !== false && mailer.isSmtpConfigured()) {
+      verifyResult = await mailer.verifySmtp({ force: true });
+    }
+    res.json({ ok: true, config: mailer.getSafeSmtpConfig(), verifyResult });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/smtp/test-email', admin, async (req, res, next) => {
+  try {
+    const cfg = mailer.getSafeSmtpConfig();
+    const to = text(req.body?.to || req.user?.email || cfg.user, 254);
+    if (!to || !isEmail(to)) {
+      throw httpError(400, 'Please enter a valid recipient email address for the test email.');
+    }
+    const settings = conferenceSettings.getSettings();
+    const confName = settings.conferenceName || 'SITED 2027';
+    const result = await mailer.sendMail({
+      to,
+      subject: `[${confName}] SMTP Test Email`,
+      text: `This is a test email from the ${confName} Admin Portal confirming that SMTP delivery is working.`,
+      html: `<p>This is a test email from the <strong>${mailer.escapeHtml(confName)}</strong> Admin Portal confirming that SMTP delivery is working.</p>`,
+      meta: { kind: 'smtp_test' }
+    });
+    res.json({ ok: Boolean(result?.ok), result });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post('/smtp/verify', admin, async (req, res, next) => {

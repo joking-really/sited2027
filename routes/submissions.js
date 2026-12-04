@@ -10,6 +10,7 @@ const { readSession } = require('../lib/auth');
 const { logActivity } = require('../lib/activityLogger');
 const { createNotification } = require('../lib/notifications');
 const conferenceSettings = require('../lib/conferenceSettings');
+const siteContent = require('../lib/siteContent');
 const users = require('../lib/users');
 const mailer = require('../lib/mailer');
 
@@ -53,6 +54,10 @@ router.get('/conference/settings', (req, res) => {
   res.json(conferenceSettings.getSettings());
 });
 
+router.get('/site-content', (req, res) => {
+  res.json(siteContent.getSiteContent());
+});
+
 router.get('/tracks', (req, res) => {
   res.json(tracks.getActiveTracks());
 });
@@ -86,7 +91,7 @@ router.post('/submissions', accept({ abstractFile: { label: 'The initial paper o
     ? { name: text(b.presenterName, 120), email: text(b.presenterEmail, 254).toLowerCase(), phone: text(b.presenterPhone, 40) }
     : { ...contact };
   const s = {
-    title: text(b.title, 300),
+    title: text(b.title, 300).replace(/^[\\/]+\s*/, ''),
     abstract: text(b.abstract, 4000),
     keywords: keywordList(text(b.keywords, 500)),
     theme: text(b.theme, 150),

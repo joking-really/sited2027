@@ -203,10 +203,10 @@ test('Pending Checklist Dec 1: Hero superscript, Contact card designations, bott
   assert.match(contact.text, /<h3>Mr\. Hafiz Muhammad Ateeq Ur Rehman<\/h3>/);
   assert.match(contact.text, /Deputy Director Academics, PTUT/);
 
-  // Verify Send Us a Query appears after Organisers section
-  const organisersIdx = contact.text.indexOf('<h2>Organisers</h2>');
+  // Verify Send Us a Query appears after Organizers section
+  const organisersIdx = contact.text.indexOf('<h2>Organizers</h2>');
   const queryIdx = contact.text.indexOf('id="send-query"');
-  assert.ok(organisersIdx > 0 && queryIdx > organisersIdx, 'Send Us a Query section appears below Organisers');
+  assert.ok(organisersIdx > 0 && queryIdx > organisersIdx, 'Send Us a Query section appears below Organizers');
 
   const dash = await getText('/dashboard');
   assert.equal(dash.status, 200);

@@ -59,6 +59,10 @@
           <span class="tab-label-full">Dynamic Track Management</span>
           <span class="tab-label-compact">Track Management</span>
         </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="committee" title="Organizing Committee Management">
+          <span class="tab-label-full">Organizing Committee</span>
+          <span class="tab-label-compact">Committee</span>
+        </button>
         <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="logs" title="Activity Logs / Audit Trail">
           <span class="tab-label-full">Activity Logs / Audit Trail</span>
           <span class="tab-label-compact">Activity &amp; Audit Logs</span>
@@ -66,6 +70,7 @@
         <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="queries" title="Contact Us Queries">
           <span class="tab-label-full">Contact Queries</span>
           <span class="tab-label-compact">Queries</span>
+          <span id="openQueriesBadge" class="pill pill--warn" style="font-size:0.7rem;padding:0.05rem 0.42rem;margin-left:0.3rem;border-radius:999px;" hidden>0</span>
         </button>
         <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="chatbot" title="AI Chatbot Control Center">
           <span class="tab-label-full">🤖 AI Chatbot Control Center</span>
@@ -74,6 +79,10 @@
         <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="settings" title="Conference Dates &amp; SMTP Settings">
           <span class="tab-label-full">Conference &amp; SMTP Settings</span>
           <span class="tab-label-compact">Settings</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="content" title="Website Content &amp; Data Sync">
+          <span class="tab-label-full">Website Content</span>
+          <span class="tab-label-compact">Site Content</span>
         </button>
       </nav>
 
@@ -156,7 +165,7 @@
                 <th style="width:160px;">Assigned Track(s)</th>
                 <th style="width:90px;">Workload</th>
                 <th style="width:80px;">Status</th>
-                <th style="width:225px;text-align:right;">Actions</th>
+                <th style="width:275px;text-align:right;">Actions</th>
               </tr>
             </thead>
             <tbody id="userRows"></tbody>
@@ -193,6 +202,45 @@
         </div>
       </section>
 
+      <!-- Admin Tab 4B: Organizing Committee Management -->
+      <section id="adminView_committee" class="admin-tab-view" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">Organizing Committee Management</h2>
+            <p class="muted" style="margin:0;">Add, edit, reorder, hide, or delete members of the Organizing Committee displayed on the Home and Organizing Committee pages.</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btnOpenAddCommitteeModal">+ Add Committee Member</button>
+        </div>
+
+        <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+          <input type="search" id="committeeSearch" placeholder="Search committee by name, role, affiliation, or track" style="flex:1;min-width:220px;">
+          <select id="committeeTypeFilter">
+            <option value="">All Members</option>
+            <option value="featured">Featured (Patron-in-Chief)</option>
+            <option value="grid">Committee Grid Members</option>
+            <option value="active">Visible Only</option>
+            <option value="hidden">Hidden Only</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:55px;">Order</th>
+                <th style="width:65px;">Photo</th>
+                <th style="min-width:210px;">Name &amp; Designation</th>
+                <th style="width:170px;">Committee Role</th>
+                <th style="min-width:170px;">Track Assignment</th>
+                <th style="width:90px;">Status</th>
+                <th style="width:190px;text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="committeeRows"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- Admin Tab 5: Activity Logs / Audit Trail -->
       <section id="adminView_logs" class="admin-tab-view" hidden>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
@@ -222,24 +270,42 @@
 
       <!-- Admin Tab: Contact Queries -->
       <section id="adminView_queries" class="admin-tab-view" hidden>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
           <div>
-            <h2 style="margin:0 0 0.25rem;">Contact Us Inquiries</h2>
-            <p class="muted" style="margin:0;">Queries submitted from the Contact Us page (stored here and forwarded to <code>sited@ptut.edu.pk</code>).</p>
+            <h2 style="margin:0 0 0.25rem;">Contact Us Inquiries &amp; Issue Desk</h2>
+            <p class="muted" style="margin:0;">Review visitor and author queries from the Contact Us page, update issue status, record internal notes, and email official responses.</p>
           </div>
           <button type="button" class="btn btn--ghost btn--sm" id="btnRefreshQueries">Refresh Queries</button>
+        </div>
+
+        <div class="stats" id="queryStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.75rem;margin-bottom:1rem;"></div>
+
+        <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+          <input type="search" id="querySearch" placeholder="Search by Query ID, sender, email, Submission ID, or message" style="flex:1;min-width:230px;">
+          <select id="queryStatusFilter" style="min-width:160px;">
+            <option value="">All Statuses</option>
+            <option value="open">Open</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="closed">Closed</option>
+          </select>
+          <select id="queryCategoryFilter" style="min-width:200px;">
+            <option value="">All Categories</option>
+          </select>
         </div>
 
         <div class="table-wrap">
           <table class="table">
             <thead>
               <tr>
-                <th style="width:155px;">Date &amp; Time</th>
-                <th style="width:110px;">Query ID</th>
-                <th style="width:185px;">Sender</th>
-                <th style="width:125px;">Submission ID</th>
-                <th style="width:200px;">Category</th>
+                <th style="width:145px;">Date &amp; Time</th>
+                <th style="width:105px;">Query ID</th>
+                <th style="width:175px;">Sender</th>
+                <th style="width:120px;">Submission ID</th>
+                <th style="width:185px;">Category</th>
                 <th>Message</th>
+                <th style="width:110px;">Status</th>
+                <th style="width:145px;text-align:right;">Actions</th>
               </tr>
             </thead>
             <tbody id="contactQueryRows"></tbody>
@@ -408,6 +474,77 @@
             </div>
           </div>
           <p class="hint" id="smtpStatusMeta" style="margin:0.85rem 0 0;"></p>
+
+          <form id="smtpConfigForm" novalidate style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--line);">
+            <h3 style="margin:0 0 0.35rem;font-size:1.05rem;color:var(--base);">Configure SMTP / Gmail Credentials</h3>
+            <p class="muted small" style="margin:0 0 1rem;">For Gmail App Password auth, use <code>smtp.gmail.com</code>, port <code>465</code> (SSL/TLS) or <code>587</code> (STARTTLS), and a 16-character Google App Password. Or configure Google OAuth2 credentials below and click <strong>Connect Gmail</strong>.</p>
+            <div class="form-row">
+              <div class="field">
+                <label for="smtpCfgHost">SMTP Host</label>
+                <input type="text" id="smtpCfgHost" placeholder="smtp.gmail.com">
+              </div>
+              <div class="field" style="max-width:7.5rem;">
+                <label for="smtpCfgPort">Port</label>
+                <input type="number" id="smtpCfgPort" min="1" max="65535" placeholder="465">
+              </div>
+              <div class="field" style="max-width:12rem;">
+                <label for="smtpCfgSecure">Encryption</label>
+                <select id="smtpCfgSecure">
+                  <option value="true">SSL/TLS (Port 465)</option>
+                  <option value="false">STARTTLS (Port 587)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="smtpCfgUser">SMTP Email / Username</label>
+                <input type="text" id="smtpCfgUser" placeholder="sited@ptut.edu.pk" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="smtpCfgPass">SMTP Password / App Password</label>
+                <div style="position:relative;display:flex;align-items:center;">
+                  <input type="password" id="smtpCfgPass" placeholder="Enter password or leave blank to keep existing" autocomplete="new-password" style="width:100%;">
+                  <button type="button" id="btnToggleSmtpPass" class="btn-link" style="position:absolute;right:0.75rem;background:none;border:none;cursor:pointer;color:var(--muted);font-size:0.8rem;">Show</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="smtpCfgFrom">Sender Address (From)</label>
+                <input type="text" id="smtpCfgFrom" placeholder="SITED 2027 &lt;sited@ptut.edu.pk&gt;">
+              </div>
+              <div class="field" style="display:flex;align-items:flex-end;">
+                <label class="check" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0 0 0.5rem;">
+                  <input type="checkbox" id="smtpCfgDisabled">
+                  <span>Disable outgoing SMTP emails</span>
+                </label>
+              </div>
+            </div>
+            <details style="margin:0.5rem 0 1rem;background:var(--tint);padding:0.75rem 1rem;border-radius:8px;border:1px solid var(--line);">
+              <summary style="cursor:pointer;font-weight:600;font-size:0.9rem;">Optional: Google OAuth 2.0 (XOAUTH2) Client Credentials</summary>
+              <div class="form-row" style="margin-top:0.75rem;">
+                <div class="field">
+                  <label for="smtpCfgOAuthClientId">Google OAuth Client ID</label>
+                  <input type="text" id="smtpCfgOAuthClientId" placeholder="...apps.googleusercontent.com">
+                </div>
+                <div class="field">
+                  <label for="smtpCfgOAuthSecret">Google OAuth Client Secret</label>
+                  <input type="password" id="smtpCfgOAuthSecret" placeholder="Leave blank to keep existing" autocomplete="new-password">
+                </div>
+              </div>
+              <div class="field">
+                <label for="smtpCfgOAuthRedirectUri">OAuth Callback Redirect URI</label>
+                <input type="url" id="smtpCfgOAuthRedirectUri" placeholder="http://localhost:3000">
+              </div>
+            </details>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+              <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                <input type="email" id="smtpTestEmailTo" placeholder="Test recipient email" style="min-width:210px;">
+                <button type="button" class="btn btn--ghost btn--sm" id="btnSendTestEmail">Send Test Email</button>
+              </div>
+              <button type="submit" class="btn btn--primary btn--sm" id="btnSaveSmtpConfig">Save &amp; Verify SMTP</button>
+            </div>
+          </form>
         </div>
 
         <div class="cb-admin-card" style="margin-bottom:1.5rem;">
@@ -493,6 +630,367 @@
               <button class="btn btn--primary" type="submit" id="btnSubmitConfSettings">Save Conference Settings</button>
             </div>
           </form>
+        </div>
+      </section>
+
+      <!-- Admin Tab 8: Unified Website Content Editor -->
+      <section id="adminView_content" class="admin-tab-view" hidden>
+        <div class="cb-admin-card" style="margin-bottom:1.25rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+            <div>
+              <h2 style="margin:0 0 0.25rem;">Unified Website Content &amp; Data Synchronization</h2>
+              <p class="muted" style="margin:0;">All website text, dates, fees, guidelines, venue details, and contacts are stored in <code>data/site_content.json</code>. Saving updates all pages, APIs, and ConferAI.</p>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn--ghost btn--sm" id="btnSyncSiteContent">Sync Data &amp; AI KB</button>
+              <button type="button" class="btn btn--primary btn--sm" id="btnSaveSiteContentTop">Save All Website Content</button>
+            </div>
+          </div>
+          <div id="siteContentNotice" class="notice notice--ok" role="alert" hidden style="margin-top:1rem;"></div>
+        </div>
+
+        <div class="cb-subtabs-nav" aria-label="Website Content Sections" style="margin-bottom:1rem;">
+          <button type="button" class="btn btn--sm btn--primary sc-subtab" data-sc-tab="general">General &amp; Footer</button>
+          <button type="button" class="btn btn--sm btn--ghost sc-subtab" data-sc-tab="dates_fees">Dates &amp; Fees</button>
+          <button type="button" class="btn btn--sm btn--ghost sc-subtab" data-sc-tab="home">Home Page</button>
+          <button type="button" class="btn btn--sm btn--ghost sc-subtab" data-sc-tab="guidelines">Guidelines / CFP</button>
+          <button type="button" class="btn btn--sm btn--ghost sc-subtab" data-sc-tab="venue">Venue &amp; Travel</button>
+          <button type="button" class="btn btn--sm btn--ghost sc-subtab" data-sc-tab="contact">Contact &amp; Organisers</button>
+          <button type="button" class="btn btn--sm btn--ghost sc-subtab" data-sc-tab="datafile">Data File (JSON)</button>
+        </div>
+
+        <form id="siteContentForm" novalidate>
+          <!-- Subtab 1: General & Footer -->
+          <div id="scView_general" class="sc-subview cb-admin-card">
+            <h3 style="margin-top:0;">Branding, Hero &amp; Footer</h3>
+            <div class="form-row">
+              <div class="field">
+                <label for="scConfName">Conference Name / Acronym <span class="req">*</span></label>
+                <input type="text" id="scConfName" required>
+              </div>
+              <div class="field">
+                <label for="scAcronym">Short Acronym</label>
+                <input type="text" id="scAcronym">
+              </div>
+            </div>
+            <div class="field">
+              <label for="scFullTitle">Full Conference Title</label>
+              <input type="text" id="scFullTitle">
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="scOrganizer">Host / Organizer</label>
+                <input type="text" id="scOrganizer">
+              </div>
+              <div class="field">
+                <label for="scShortLocation">Short Location Label</label>
+                <input type="text" id="scShortLocation">
+              </div>
+            </div>
+            <div class="field">
+              <label for="scVenue">Venue Summary</label>
+              <input type="text" id="scVenue">
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="scHeroLead">Hero Lead Line</label>
+                <input type="text" id="scHeroLead" placeholder="1st International Conference on">
+              </div>
+              <div class="field">
+                <label for="scHeroTitleLines">Hero Title Lines (one line per row)</label>
+                <textarea id="scHeroTitleLines" rows="3"></textarea>
+              </div>
+            </div>
+            <h4 style="margin:1.25rem 0 0.75rem;">Footer Details</h4>
+            <div class="form-row">
+              <div class="field">
+                <label for="scFooterCopyright">Copyright Line</label>
+                <input type="text" id="scFooterCopyright">
+              </div>
+              <div class="field">
+                <label for="scFooterCreditText">Credit Text</label>
+                <input type="text" id="scFooterCreditText">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="scFooterCreditLabel">Credit Link Label</label>
+                <input type="text" id="scFooterCreditLabel">
+              </div>
+              <div class="field">
+                <label for="scFooterCreditUrl">Credit Link URL</label>
+                <input type="url" id="scFooterCreditUrl">
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab 2: Dates & Fees -->
+          <div id="scView_dates_fees" class="sc-subview cb-admin-card" hidden>
+            <h3 style="margin-top:0;">Key Dates &amp; Deadlines</h3>
+            <div class="form-row">
+              <div class="field"><label for="scDateAbstract">Abstract Submission Deadline</label><input type="date" id="scDateAbstract"></div>
+              <div class="field"><label for="scDateAbsDec">Abstract Decisions Notification</label><input type="date" id="scDateAbsDec"></div>
+              <div class="field"><label for="scDateFullPaper">Full Paper Deadline</label><input type="date" id="scDateFullPaper"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scDateEarlyBird">Early-Bird Registration</label><input type="date" id="scDateEarlyBird"></div>
+              <div class="field"><label for="scDatePaperDec">Paper Decisions Notification</label><input type="date" id="scDatePaperDec"></div>
+              <div class="field"><label for="scDateCameraReady">Camera-Ready Deadline</label><input type="date" id="scDateCameraReady"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scDateOnsite">Onsite Registration</label><input type="date" id="scDateOnsite"></div>
+              <div class="field"><label for="scDateStart">Conference Start Date</label><input type="date" id="scDateStart"></div>
+              <div class="field"><label for="scDateEnd">Conference End Date</label><input type="date" id="scDateEnd"></div>
+            </div>
+            <div class="field">
+              <label for="scDeadlineNote">Deadline Timezone Note</label>
+              <input type="text" id="scDeadlineNote">
+            </div>
+
+            <h3 style="margin:1.5rem 0 0.75rem;">Registration Fees</h3>
+            <div class="form-row">
+              <div class="field"><label for="scFeeLocalAuthorLabel">Local Author Label</label><input type="text" id="scFeeLocalAuthorLabel"></div>
+              <div class="field"><label for="scFeeLocalAuthorAmt">Local Author Amount</label><input type="text" id="scFeeLocalAuthorAmt"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scFeeLocalStudentLabel">Local Student Label</label><input type="text" id="scFeeLocalStudentLabel"></div>
+              <div class="field"><label for="scFeeLocalStudentAmt">Local Student Amount</label><input type="text" id="scFeeLocalStudentAmt"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scFeeIntlAuthorLabel">International Author Label</label><input type="text" id="scFeeIntlAuthorLabel"></div>
+              <div class="field"><label for="scFeeIntlAuthorAmt">International Author Amount</label><input type="text" id="scFeeIntlAuthorAmt"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scFeeIntlStudentLabel">International Student Label</label><input type="text" id="scFeeIntlStudentLabel"></div>
+              <div class="field"><label for="scFeeIntlStudentAmt">International Student Amount</label><input type="text" id="scFeeIntlStudentAmt"></div>
+            </div>
+            <div class="field">
+              <label for="scRegNotes">Registration Notes (one bullet per line; supports <code>%%SHORT_EARLY_BIRD%%</code>)</label>
+              <textarea id="scRegNotes" rows="4"></textarea>
+            </div>
+          </div>
+
+          <!-- Subtab 3: Home Page -->
+          <div id="scView_home" class="sc-subview cb-admin-card" hidden>
+            <h3 style="margin-top:0;">Home Page Sections</h3>
+            <div class="field">
+              <label for="scHomeAboutHeading">About Section Heading</label>
+              <input type="text" id="scHomeAboutHeading">
+            </div>
+            <div class="field">
+              <label for="scHomeAboutP1">About Paragraph 1</label>
+              <textarea id="scHomeAboutP1" rows="3"></textarea>
+            </div>
+            <div class="field">
+              <label for="scHomeAboutP2">About Paragraph 2 (supports <code>%%DATE_CONFERENCE_RANGE%%</code>)</label>
+              <textarea id="scHomeAboutP2" rows="3"></textarea>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="scHomeContribHeading">Contributions Box Heading</label>
+                <input type="text" id="scHomeContribHeading">
+              </div>
+              <div class="field">
+                <label for="scHomeContribList">Contributions List (one per line)</label>
+                <textarea id="scHomeContribList" rows="3"></textarea>
+              </div>
+            </div>
+            <div class="field">
+              <label for="scHomeContribNote">Contributions Note</label>
+              <input type="text" id="scHomeContribNote">
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scHomeTimelineHeading">Timeline Section Heading</label><input type="text" id="scHomeTimelineHeading"></div>
+              <div class="field"><label for="scHomeCtaHeading">Bottom CTA Heading</label><input type="text" id="scHomeCtaHeading"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scHomeTracksHeading">Tracks Heading</label><input type="text" id="scHomeTracksHeading"></div>
+              <div class="field"><label for="scHomeTracksSub">Tracks Subheading</label><input type="text" id="scHomeTracksSub"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scHomeFeesHeading">Fees Heading</label><input type="text" id="scHomeFeesHeading"></div>
+              <div class="field"><label for="scHomeFeesSub">Fees Subheading</label><input type="text" id="scHomeFeesSub"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scHomeCommitteeHeading">Committee Heading</label><input type="text" id="scHomeCommitteeHeading"></div>
+              <div class="field"><label for="scHomeCommitteeSub">Committee Subheading</label><input type="text" id="scHomeCommitteeSub"></div>
+            </div>
+          </div>
+
+          <!-- Subtab 4: Guidelines / CFP -->
+          <div id="scView_guidelines" class="sc-subview cb-admin-card" hidden>
+            <h3 style="margin-top:0;">Call for Papers &amp; Author Guidelines</h3>
+            <div class="form-row">
+              <div class="field"><label for="scGlHeroTitle">Page Hero Title</label><input type="text" id="scGlHeroTitle"></div>
+              <div class="field"><label for="scGlHeroSubtitle">Page Hero Subtitle</label><input type="text" id="scGlHeroSubtitle"></div>
+            </div>
+            <div class="field">
+              <label for="scGlTemplatesIntro">Templates Intro</label>
+              <input type="text" id="scGlTemplatesIntro">
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scGlFileExample1">Primary File Naming Example</label><input type="text" id="scGlFileExample1"></div>
+              <div class="field"><label for="scGlFileExample2">Secondary File Naming Example</label><input type="text" id="scGlFileExample2"></div>
+            </div>
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                <label style="margin:0;">Submission Stages Table</label>
+                <button type="button" class="btn btn--ghost btn--sm" id="btnAddStageRow">+ Add Stage</button>
+              </div>
+              <div id="scStagesList" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+            </div>
+            <div class="field">
+              <label for="scGlStagesFootnote">Stages Footnote</label>
+              <input type="text" id="scGlStagesFootnote">
+            </div>
+            <div class="field">
+              <label for="scGlAbstractRules">Abstract Rules (one per line)</label>
+              <textarea id="scGlAbstractRules" rows="5"></textarea>
+            </div>
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                <label style="margin:0;">Full Paper Formatting Specifications</label>
+                <button type="button" class="btn btn--ghost btn--sm" id="btnAddSpecRow">+ Add Spec Row</button>
+              </div>
+              <div id="scSpecsList" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+            </div>
+            <div class="field">
+              <label for="scGlReviewPolicy">Review &amp; Ethics Policy (one per line)</label>
+              <textarea id="scGlReviewPolicy" rows="5"></textarea>
+            </div>
+            <div class="field">
+              <label for="scGlChecklist">Submission Checklist (one per line)</label>
+              <textarea id="scGlChecklist" rows="5"></textarea>
+            </div>
+          </div>
+
+          <!-- Subtab 5: Venue & Travel -->
+          <div id="scView_venue" class="sc-subview cb-admin-card" hidden>
+            <h3 style="margin-top:0;">Venue, Travel, Stay &amp; Visas</h3>
+            <div class="form-row">
+              <div class="field"><label for="scVnHeroTitle">Page Hero Title</label><input type="text" id="scVnHeroTitle"></div>
+              <div class="field"><label for="scVnHeroLocation">Hero Location</label><input type="text" id="scVnHeroLocation"></div>
+              <div class="field"><label for="scVnDurationLabel">Duration Subtitle</label><input type="text" id="scVnDurationLabel"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scVnWeatherTemp">Weather Value</label><input type="text" id="scVnWeatherTemp"></div>
+              <div class="field"><label for="scVnWeatherLabel">Weather Subtitle</label><input type="text" id="scVnWeatherLabel"></div>
+              <div class="field"><label for="scVnModeVal">Mode Value</label><input type="text" id="scVnModeVal"></div>
+              <div class="field"><label for="scVnModeLabel">Mode Subtitle</label><input type="text" id="scVnModeLabel"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scVnSectionHeading">Venue Heading</label><input type="text" id="scVnSectionHeading"></div>
+              <div class="field"><label for="scVnHostTag">Host Tag</label><input type="text" id="scVnHostTag"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scVnHostName">Host Institution Name</label><input type="text" id="scVnHostName"></div>
+              <div class="field"><label for="scVnHostAddress">Host Address</label><input type="text" id="scVnHostAddress"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scVnMapUrl">Google Maps Embed URL</label><input type="url" id="scVnMapUrl"></div>
+              <div class="field"><label for="scVnDirectionsUrl">Directions Link URL</label><input type="url" id="scVnDirectionsUrl"></div>
+            </div>
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                <label style="margin:0;">Getting Here (Travel Routes)</label>
+                <button type="button" class="btn btn--ghost btn--sm" id="btnAddRouteRow">+ Add Route</button>
+              </div>
+              <input type="text" id="scVnTravelHeading" placeholder="Section heading (e.g. Getting here)" style="margin-bottom:0.5rem;">
+              <div id="scRoutesList" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+            </div>
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                <label style="margin:0;">Accommodation Options</label>
+                <button type="button" class="btn btn--ghost btn--sm" id="btnAddStayRow">+ Add Hotel</button>
+              </div>
+              <input type="text" id="scVnStayHeading" placeholder="Section heading (e.g. Accommodation)" style="margin-bottom:0.5rem;">
+              <div id="scStaysList" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scVnStayNoteTitle">Accommodation Note Title</label><input type="text" id="scVnStayNoteTitle"></div>
+              <div class="field"><label for="scVnStayNoteText">Accommodation Note Text</label><input type="text" id="scVnStayNoteText"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scVnVisaHeading">Visa Section Heading</label><input type="text" id="scVnVisaHeading"></div>
+              <div class="field"><label for="scVnExploreHeading">Around City Heading</label><input type="text" id="scVnExploreHeading"></div>
+            </div>
+            <div class="field">
+              <label for="scVnVisaItems">Visas &amp; Invitation Letters (one bullet per line)</label>
+              <textarea id="scVnVisaItems" rows="3"></textarea>
+            </div>
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                <label style="margin:0;">Local Sights / Explore</label>
+                <button type="button" class="btn btn--ghost btn--sm" id="btnAddSightRow">+ Add Sight</button>
+              </div>
+              <div id="scSightsList" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+            </div>
+          </div>
+
+          <!-- Subtab 6: Contact & Organisers -->
+          <div id="scView_contact" class="sc-subview cb-admin-card" hidden>
+            <h3 style="margin-top:0;">Contact Us &amp; Secretariat</h3>
+            <div class="form-row">
+              <div class="field"><label for="scCtHeroTitle">Page Hero Title</label><input type="text" id="scCtHeroTitle"></div>
+              <div class="field"><label for="scCtHeroSubtitle">Page Hero Subtitle</label><input type="text" id="scCtHeroSubtitle"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scCtSecretariatTitle">Secretariat Card Title</label><input type="text" id="scCtSecretariatTitle"></div>
+              <div class="field"><label for="scCtEmail">Secretariat Email <span class="req">*</span></label><input type="email" id="scCtEmail" required></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scCtPhoneDisplay">Phone Number</label><input type="text" id="scCtPhoneDisplay"></div>
+              <div class="field"><label for="scCtPhoneExt">Contact Page Extensions</label><input type="text" id="scCtPhoneExt"></div>
+              <div class="field"><label for="scCtFooterExt">Footer Phone Extension</label><input type="text" id="scCtFooterExt"></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="scCtAddressLines">Secretariat Address Lines (one per line)</label><textarea id="scCtAddressLines" rows="3"></textarea></div>
+              <div class="field"><label for="scCtFooterAddress">Footer Single-Line Address</label><textarea id="scCtFooterAddress" rows="3"></textarea></div>
+            </div>
+            <div class="field"><label for="scCtMapUrl">Contact Page Map Embed URL</label><input type="url" id="scCtMapUrl"></div>
+            <div class="form-row">
+              <div class="field"><label for="scCtQueryTitle">Query Form Section Heading</label><input type="text" id="scCtQueryTitle"></div>
+              <div class="field"><label for="scCtQueryIntro">Query Form Intro</label><input type="text" id="scCtQueryIntro"></div>
+            </div>
+            <div class="field" style="margin-top:1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <label style="margin:0;">Organisers Cards (Contact Us Page)</label>
+                <button type="button" class="btn btn--ghost btn--sm" id="btnAddOrganiserRow">+ Add Organiser</button>
+              </div>
+              <input type="text" id="scCtOrganisersHeading" placeholder="Section heading (e.g. Organisers)" style="margin-bottom:0.65rem;">
+              <div id="scOrganisersList" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+            </div>
+          </div>
+
+          <div class="form-actions" style="margin-top:1.25rem;display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn--primary" id="btnSaveSiteContentBottom">Save All Website Content</button>
+          </div>
+        </form>
+
+        <!-- Subtab 7: Unified Data File (site_content.json) -->
+        <div id="scView_datafile" class="sc-subview cb-admin-card" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+            <div>
+              <h3 style="margin:0 0 0.25rem;">Master Data File (<code>data/site_content.json</code>)</h3>
+              <p class="muted small" id="scDataFileMeta" style="margin:0;">Inspect, export, or directly update the unified JSON data store. Tracks and Organizing Committee also sync into this file.</p>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn--ghost btn--sm" id="btnDownloadSiteJson">Download JSON</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="btnResetSiteContentStep1" style="color:var(--red);">Reset Defaults</button>
+              <span id="scResetConfirmBar" hidden style="display:inline-flex;align-items:center;gap:0.35rem;">
+                <span class="small" style="color:var(--red);font-weight:600;">Reset all content?</span>
+                <button type="button" class="btn btn--sm" id="btnResetSiteContentConfirm" style="background:var(--red);color:#fff;border-color:var(--red);">Yes, Reset</button>
+                <button type="button" class="btn btn--ghost btn--sm" id="btnResetSiteContentCancel">Cancel</button>
+              </span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="scRawJsonTextarea">Complete Website Data JSON</label>
+            <textarea id="scRawJsonTextarea" rows="18" style="font-family:monospace;font-size:0.82rem;line-height:1.45;"></textarea>
+          </div>
+          <div class="form-actions" style="display:flex;justify-content:flex-end;margin-top:0.85rem;">
+            <button type="button" class="btn btn--warm" id="btnApplyRawSiteJson">Apply &amp; Save JSON</button>
+          </div>
         </div>
       </section>
     </div>
@@ -954,6 +1452,92 @@
   </div>
 </dialog>
 
+<!-- 8c. Admin Edit User Modal -->
+<dialog class="modal" id="editUserModal" style="max-width:38rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <div>
+      <span class="id-chip" id="editUserChip">username</span>
+      <h3 style="margin:0.25rem 0 0;" id="editUserModalTitle">Edit User Account</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="editUserNotice" class="notice notice--bad" hidden style="margin-bottom:1rem;"></div>
+  <form id="editUserForm" novalidate>
+    <input type="hidden" id="editUserOrigUsername" value="">
+    <div class="form-row">
+      <div class="field">
+        <label for="editUserUsername">Username <span class="req">*</span></label>
+        <input type="text" id="editUserUsername" required>
+        <span class="field-error" id="err-editUserUsername" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="editUserRole">User Role <span class="req">*</span></label>
+        <select id="editUserRole" required>
+          <option value="author">Author</option>
+          <option value="track_chair">Track Chair</option>
+          <option value="reviewer">Reviewer</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field" style="max-width:7.5rem;">
+        <label for="editUserTitle">Title</label>
+        <input type="text" id="editUserTitle" placeholder="Dr. / Prof.">
+      </div>
+      <div class="field">
+        <label for="editUserName">Full Name <span class="req">*</span></label>
+        <input type="text" id="editUserName" required>
+        <span class="field-error" id="err-editUserName" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="field">
+      <label for="editUserEmail">Email Address <span class="req">*</span></label>
+      <input type="email" id="editUserEmail" required>
+      <span class="field-error" id="err-editUserEmail" aria-live="polite"></span>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="editUserAffiliation">Affiliation</label>
+        <input type="text" id="editUserAffiliation" placeholder="e.g. PTUT Lahore">
+      </div>
+      <div class="field">
+        <label for="editUserDept">Department</label>
+        <input type="text" id="editUserDept">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="editUserCountry">Country</label>
+        <input type="text" id="editUserCountry" placeholder="Pakistan">
+      </div>
+      <div class="field">
+        <label for="editUserTracks">Assigned Conference Track</label>
+        <select id="editUserTracks" style="width:100%;"></select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="editUserScholarUrl">Google Scholar / Profile URL</label>
+      <input type="url" id="editUserScholarUrl" placeholder="https://scholar.google.com/citations?user=...">
+    </div>
+    <div class="field">
+      <label for="editUserPassword">New Password (Optional)</label>
+      <input type="password" id="editUserPassword" minlength="6" placeholder="Leave blank to keep existing password" autocomplete="new-password">
+      <span class="field-error" id="err-editUserPassword" aria-live="polite"></span>
+    </div>
+    <div class="field" style="background:var(--tint);padding:0.75rem 1rem;border-radius:8px;margin-top:0.5rem;">
+      <label class="check" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0;">
+        <input type="checkbox" id="editUserActive" checked>
+        <strong>Account Active (can sign in and access portal)</strong>
+      </label>
+    </div>
+    <div class="form-actions" style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.5rem;">
+      <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="btnSaveEditUser">Save User Changes</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- 9. Admin Add Track Modal -->
 <dialog class="modal" id="addTrackModal" style="max-width:38rem;padding:2rem;border-radius:12px;border:none;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
@@ -1015,6 +1599,220 @@
       <button class="btn btn--primary btn--full" type="submit" id="btnSaveTrack">Save Track</button>
     </div>
   </form>
+</dialog>
+
+<!-- 9b. Admin Add/Edit Organizing Committee Modal -->
+<dialog class="modal" id="committeeModal" style="max-width:40rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h3 style="margin:0;" id="committeeModalHeading">Add Committee Member</h3>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="committeeNotice" class="notice notice--bad" hidden style="margin-bottom:1rem;"></div>
+  <form id="committeeForm" novalidate>
+    <input type="hidden" id="editCommitteeId" value="">
+    <div class="form-row">
+      <div class="field" style="max-width:6.5rem;">
+        <label for="cmOrder">Order</label>
+        <input type="number" id="cmOrder" min="0" placeholder="12">
+      </div>
+      <div class="field">
+        <label for="cmName">Full Name <span class="req">*</span></label>
+        <input type="text" id="cmName" required placeholder="e.g. Dr. Ayesha Khan">
+        <span class="field-error" id="err-cmName" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="cmBadge">Committee Role / Badge <span class="req">*</span></label>
+        <input type="text" id="cmBadge" required placeholder="e.g. Conference Chair, Member, Member/ Focal Person">
+        <span class="field-error" id="err-cmBadge" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="cmBadgeStyle">Badge Highlight</label>
+        <select id="cmBadgeStyle">
+          <option value="default">Standard Navy Badge</option>
+          <option value="chair">Chair / Executive Accent</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="cmRole">Designation / Position</label>
+        <input type="text" id="cmRole" placeholder="e.g. Dean, Faculty of Engineering">
+      </div>
+      <div class="field">
+        <label for="cmDepartment">Institution / Department</label>
+        <input type="text" id="cmDepartment" value="PTUT Lahore" placeholder="e.g. PTUT Lahore">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="cmTrackTitle">Track Chair Assignment (Optional)</label>
+        <input type="text" id="cmTrackTitle" placeholder="e.g. Artificial Intelligence, Computing &amp; Digital Technologies">
+      </div>
+      <div class="field">
+        <label for="cmEmail">Contact Email (Optional)</label>
+        <input type="email" id="cmEmail" placeholder="name@ptut.edu.pk">
+      </div>
+    </div>
+    <div class="field" style="background:var(--tint);padding:1rem;border-radius:8px;border:1px dashed var(--line);margin:0.75rem 0;">
+      <label style="font-weight:600;display:block;margin-bottom:0.5rem;">Member Portrait Photo</label>
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <div id="cmImgPreviewWrap" style="width:72px;height:72px;border-radius:50%;overflow:hidden;background:#e2e8f0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);flex-shrink:0;">
+          <img id="cmImgPreview" src="" alt="Preview" style="width:100%;height:100%;object-fit:cover;display:none;">
+          <span id="cmImgPlaceholder" class="muted small" style="text-align:center;padding:0.25rem;font-size:0.72rem;">No Photo</span>
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <input type="file" id="cmImgFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="font-size:0.85rem;">
+          <p class="hint" style="margin:0.25rem 0 0;font-size:0.8rem;">Supports JPG, PNG, WebP (Max 10MB). Shown on the Organizing Committee cards.</p>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" id="btnRemoveCmImg" style="color:var(--red);display:none;">Remove Photo</button>
+      </div>
+      <input type="hidden" id="currentCmImgUrl" value="">
+    </div>
+    <div class="field">
+      <label for="cmCredentials">Credentials Line (Optional, shown on Featured card)</label>
+      <input type="text" id="cmCredentials" placeholder="e.g. Ph.D. in Engineering · Senior Member IEEE">
+    </div>
+    <div class="field">
+      <label for="cmQuote">Featured Quote (Optional, shown on Featured card)</label>
+      <textarea id="cmQuote" rows="2" placeholder="Welcome message or vision statement..."></textarea>
+    </div>
+    <div class="form-row" style="background:var(--tint);padding:0.75rem 1rem;border-radius:8px;margin-top:0.5rem;">
+      <label class="check" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0;">
+        <input type="checkbox" id="cmFeatured">
+        <strong>Featured Leadership Card (Patron-in-Chief layout)</strong>
+      </label>
+      <label class="check" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;margin:0;">
+        <input type="checkbox" id="cmActive" checked>
+        <strong>Visible on Public Website</strong>
+      </label>
+    </div>
+    <div class="form-actions" style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.5rem;">
+      <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="btnSaveCommittee">Save Member</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 9c. Admin Delete Committee Member Confirmation Modal -->
+<dialog class="modal" id="deleteCommitteeModal" style="max-width:30rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+    <h3 style="margin:0;color:var(--red);">Remove Committee Member</h3>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <p class="muted small" style="margin:0 0 1rem;">This removes the member from the Organizing Committee listings on the website.</p>
+  <div id="deleteCommitteeSummary" style="background:var(--tint);border:1px solid var(--line);border-radius:8px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.9rem;"></div>
+  <div id="deleteCommitteeNotice" class="notice notice--bad" hidden style="margin-bottom:1rem;"></div>
+  <div class="form-actions" style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.25rem;">
+    <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+    <button type="button" class="btn btn--primary" id="btnConfirmDeleteCommittee" style="background:var(--red);border-color:var(--red);">Delete Member</button>
+  </div>
+</dialog>
+
+<!-- 9d. Admin Handle Contact Query / Issue Modal -->
+<dialog class="modal" id="queryDetailModal" style="width:min(95vw, 48rem);max-height:90vh;padding:0;border-radius:14px;border:none;overflow-y:auto;">
+  <div class="dialog__head" style="display:flex;justify-content:space-between;align-items:flex-start;padding:1.25rem 1.75rem;border-bottom:1px solid var(--line);background:var(--tint);position:sticky;top:0;z-index:10;">
+    <div>
+      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.25rem;">
+        <span class="id-chip" id="qdIdChip">QRY-</span>
+        <span id="qdStatusBadge"></span>
+        <span id="qdPriorityBadge"></span>
+      </div>
+      <h3 style="margin:0.2rem 0 0;" id="qdTitle">Contact Query Details</h3>
+      <p class="muted small" style="margin:0.2rem 0 0;" id="qdMeta"></p>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div class="dialog__body" style="padding:1.5rem 1.75rem;">
+    <div id="qdNotice" class="notice notice--ok" hidden style="margin-bottom:1rem;"></div>
+
+    <div style="background:var(--tint);border:1px solid var(--line);border-radius:8px;padding:1rem;margin-bottom:1.25rem;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.65rem;">
+        <div>
+          <strong id="qdSenderName"></strong>
+          <div class="small"><a id="qdSenderEmail" href="#"></a></div>
+        </div>
+        <div id="qdSubIdWrap" hidden style="display:flex;align-items:center;gap:0.5rem;">
+          <span class="small muted">Submission:</span>
+          <span class="id-chip small" id="qdSubmissionId"></span>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnViewQuerySubmission" hidden>Open Paper</button>
+        </div>
+      </div>
+      <div class="small muted" style="margin-bottom:0.35rem;"><strong>Category:</strong> <span id="qdCategory"></span></div>
+      <div id="qdMessage" style="white-space:pre-line;word-break:break-word;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:0.75rem;font-size:0.93rem;"></div>
+    </div>
+
+    <div class="panel panel--action" style="margin-bottom:1.25rem;">
+      <h4 style="margin:0 0 0.5rem;">Send Email Response to Sender</h4>
+      <form id="queryReplyForm" novalidate>
+        <div class="field">
+          <label for="queryReplyMessage">Response Message <span class="req">*</span></label>
+          <textarea id="queryReplyMessage" rows="4" required maxlength="4000" placeholder="Write your response or resolution details to be emailed directly to the sender..."></textarea>
+          <span class="field-error" id="err-queryReplyMessage" aria-live="polite"></span>
+        </div>
+        <div class="form-row" style="align-items:flex-end;margin-top:0.65rem;">
+          <div class="field">
+            <label for="queryReplyStatus">Update Issue Status After Reply</label>
+            <select id="queryReplyStatus">
+              <option value="in_progress">Mark In Progress</option>
+              <option value="resolved" selected>Mark Resolved</option>
+              <option value="closed">Mark Closed</option>
+              <option value="open">Keep Open</option>
+            </select>
+          </div>
+          <div class="form-actions" style="margin:0;">
+            <button type="submit" class="btn btn--primary" id="btnSendQueryReply">Send Reply &amp; Update</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel" style="border:1px solid var(--line);border-radius:8px;padding:1rem;margin-bottom:1.25rem;">
+      <h4 style="margin:0 0 0.65rem;">Issue Status, Priority &amp; Internal Notes</h4>
+      <form id="queryUpdateForm" novalidate>
+        <div class="form-row">
+          <div class="field">
+            <label for="queryEditStatus">Status</label>
+            <select id="queryEditStatus">
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="queryEditPriority">Priority</label>
+            <select id="queryEditPriority">
+              <option value="normal">Normal</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="queryEditNotes">Internal Admin Notes / Actions Taken</label>
+          <textarea id="queryEditNotes" rows="3" maxlength="4000" placeholder="Record internal investigation notes, corrections made, or follow-up steps..."></textarea>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-top:0.85rem;">
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <button type="button" class="btn btn--ghost btn--sm" id="btnDeleteQueryStep1" style="color:var(--red);">Delete Query</button>
+            <span id="queryDeleteConfirmBar" hidden style="display:inline-flex;align-items:center;gap:0.4rem;">
+              <span class="small" style="color:var(--red);font-weight:600;">Confirm delete?</span>
+              <button type="button" class="btn btn--sm" id="btnDeleteQueryConfirm" style="background:var(--red);color:#fff;border-color:var(--red);">Yes, Delete</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="btnDeleteQueryCancel">Cancel</button>
+            </span>
+          </div>
+          <button type="submit" class="btn btn--warm btn--sm" id="btnSaveQueryUpdate">Save Status &amp; Notes</button>
+        </div>
+      </form>
+    </div>
+
+    <div>
+      <h4 style="margin:0 0 0.5rem;">Response &amp; Activity History</h4>
+      <div id="queryHistoryList" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+    </div>
+  </div>
 </dialog>
 
 <!-- 10. Chatbot Admin Modals -->
