@@ -438,9 +438,9 @@ test('SITED 2027 Verification Suite', async t => {
         name: 'Dr. Expert Reviewer',
         email: `${newRevUsername}@example.edu.pk`,
         role: 'reviewer',
-        affiliation: 'PTUT Civil Engineering',
-        department: 'Transportation Systems',
-        tracks: ['Sustainable Transportation, Logistics & Smart Mobility']
+        affiliation: 'PTUT Computer Science',
+        department: 'Artificial Intelligence',
+        tracks: ['1. Artificial Intelligence, Computing & Digital Technologies']
       }
     });
     assert.equal(createRevRes.status, 201, 'Reviewer created successfully');

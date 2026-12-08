@@ -4,7 +4,7 @@
 <!-- @head -->
 <title>Conference Portal Dashboard · SITED 2027</title>
 <meta name="robots" content="noindex">
-<script src="/dashboard.js?v=20261203" defer></script>
+<script src="/dashboard.js?v=20261209" defer></script>
 </head>
 <body data-page="dashboard">
 <!-- @header -->
@@ -1002,6 +1002,15 @@
       <!-- Track Chair KPIs -->
       <div class="stats" id="tcStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
 
+      <div class="toolbar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+          <button type="button" class="btn btn--primary btn--sm" id="btnTcAddReviewer">+ Add Reviewer</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnTcViewReviewers">Track Reviewers</button>
+          <button type="button" class="btn btn--warm btn--sm" id="btnTcToolbarReminder">Send Reminder</button>
+        </div>
+        <span id="tcTrackBadgeInfo" class="muted small"></span>
+      </div>
+
       <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
         <input type="search" id="tcSearch" placeholder="Search track papers by title, author, or ID" style="flex:1;min-width:240px;">
         <select id="tcFilterStage">
@@ -1019,13 +1028,13 @@
         <table class="table">
           <thead>
             <tr>
-              <th style="width:110px;">ID</th>
-              <th style="min-width:200px;">Paper Title</th>
-              <th style="width:150px;">Corresponding Author</th>
-              <th style="width:115px;">Submission Date</th>
-              <th style="width:120px;">Abstract Status</th>
-              <th style="width:135px;">Reviewers</th>
-              <th style="width:235px;text-align:right;">Actions</th>
+              <th style="width:95px;">ID</th>
+              <th style="min-width:170px;">Paper Title</th>
+              <th style="width:130px;">Corresponding Author</th>
+              <th style="width:95px;">Submission Date</th>
+              <th style="width:105px;">Abstract Status</th>
+              <th style="width:120px;">Reviewers</th>
+              <th style="min-width:190px;text-align:right;">Actions</th>
             </tr>
           </thead>
           <tbody id="tcRows"></tbody>
@@ -1242,6 +1251,120 @@
       <button class="btn btn--primary btn--full" type="submit" id="btnConfirmAssignment">Confirm Assignment</button>
     </div>
   </form>
+</dialog>
+
+<!-- 4b. Send Reminder to Author Modal (Track Chair & Reviewer) -->
+<dialog class="modal" id="reminderModal" style="max-width:34rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+    <div>
+      <span class="id-chip" id="reminderModalSubId"></span>
+      <h3 style="margin:0.25rem 0 0;">Send Reminder to Author</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <p id="reminderPaperTitle" class="small" style="margin:0 0 0.4rem;font-weight:600;color:var(--base);"></p>
+  <p id="reminderHint" class="muted small" style="margin:0 0 1rem;"></p>
+  <div id="reminderNotice" class="notice notice--bad" hidden style="margin-bottom:1rem;"></div>
+  <form id="reminderForm" novalidate>
+    <input type="hidden" id="reminderSubId" value="">
+    <div class="field" id="reminderPaperSelectWrap" hidden style="margin-bottom:0.85rem;">
+      <label for="reminderPaperSelect">Select Paper</label>
+      <select id="reminderPaperSelect"></select>
+      <span class="field-error" id="err-reminderPaperSelect" aria-live="polite"></span>
+    </div>
+    <div class="field">
+      <label for="reminderNote">Note for Corresponding Author <span class="muted small">(Optional)</span></label>
+      <textarea id="reminderNote" rows="4" maxlength="2000" placeholder="Optional message or follow-up details (leave blank to send a standard reminder)..."></textarea>
+      <span class="field-error" id="err-reminderNote" aria-live="polite"></span>
+    </div>
+    <div class="form-actions" style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.25rem;">
+      <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="btnConfirmReminder">Send Reminder</button>
+    </div>
+  </form>
+  <div id="reminderHistoryWrap" hidden style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line);">
+    <h4 style="margin:0 0 0.5rem;font-size:0.9rem;">Reminders Sent for This Paper</h4>
+    <div id="reminderHistoryList" style="display:flex;flex-direction:column;gap:0.45rem;max-height:11rem;overflow-y:auto;"></div>
+  </div>
+</dialog>
+
+<!-- 4c. Track Chair: Add Reviewer to Track Modal -->
+<dialog class="modal" id="tcAddReviewerModal" style="max-width:34rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+    <div>
+      <span class="pill pill--info small">Track-Scoped</span>
+      <h3 style="margin:0.25rem 0 0;">Add Reviewer to Your Track</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <p class="muted small" style="margin:0 0 1rem;">Create an active reviewer account assigned strictly to your conference track so you can assign them to track papers.</p>
+  <div id="tcAddReviewerNotice" class="notice notice--bad" hidden style="margin-bottom:1rem;"></div>
+  <form id="tcAddReviewerForm" novalidate>
+    <div class="field">
+      <label for="tcRevTrackSelect">Assigned Track</label>
+      <select id="tcRevTrackSelect" required></select>
+      <span class="field-error" id="err-tcRevTrackSelect" aria-live="polite"></span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+      <div class="field">
+        <label for="tcRevName">Full Name *</label>
+        <input type="text" id="tcRevName" required maxlength="140" placeholder="Dr. Ayesha Khan">
+        <span class="field-error" id="err-tcRevName" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="tcRevUsername">Username *</label>
+        <input type="text" id="tcRevUsername" required maxlength="60" placeholder="ayesha_khan">
+        <span class="field-error" id="err-tcRevUsername" aria-live="polite"></span>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+      <div class="field">
+        <label for="tcRevEmail">Email Address *</label>
+        <input type="email" id="tcRevEmail" required maxlength="160" placeholder="ayesha@university.edu.pk">
+        <span class="field-error" id="err-tcRevEmail" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="tcRevPassword">Temporary Password *</label>
+        <input type="password" id="tcRevPassword" required minlength="6" placeholder="Min. 6 characters">
+        <span class="field-error" id="err-tcRevPassword" aria-live="polite"></span>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+      <div class="field">
+        <label for="tcRevAffiliation">Affiliation / Institution</label>
+        <input type="text" id="tcRevAffiliation" maxlength="200" placeholder="University / Organization">
+      </div>
+      <div class="field">
+        <label for="tcRevDepartment">Department</label>
+        <input type="text" id="tcRevDepartment" maxlength="160" placeholder="Department">
+      </div>
+    </div>
+    <div class="field">
+      <label for="tcRevScholarUrl">Google Scholar / Profile URL <span class="muted small">(Optional)</span></label>
+      <input type="url" id="tcRevScholarUrl" maxlength="300" placeholder="https://scholar.google.com/...">
+    </div>
+    <div class="form-actions" style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.25rem;">
+      <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="btnConfirmTcAddReviewer">Create &amp; Add Reviewer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 4d. Track Chair: Track Reviewers List Modal -->
+<dialog class="modal" id="tcReviewersListModal" style="max-width:40rem;padding:2rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+    <div>
+      <span class="pill pill--info small">Your Track Only</span>
+      <h3 style="margin:0.25rem 0 0;">Assigned Track Reviewers</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <p id="tcReviewersListMeta" class="muted small" style="margin:0 0 1rem;"></p>
+  <div id="tcReviewersListBody" style="display:flex;flex-direction:column;gap:0.5rem;max-height:22rem;overflow-y:auto;"></div>
+  <div class="form-actions" style="display:flex;justify-content:space-between;align-items:center;gap:0.65rem;margin-top:1.25rem;">
+    <button type="button" class="btn btn--primary btn--sm" id="btnTcListToAddReviewer">+ Add Reviewer</button>
+    <button type="button" class="btn btn--ghost btn--sm" data-close>Close</button>
+  </div>
 </dialog>
 
 <!-- 5. Author Paper Tracking & Upload Drawer -->

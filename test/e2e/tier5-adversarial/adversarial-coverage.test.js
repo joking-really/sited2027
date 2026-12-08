@@ -167,7 +167,7 @@ describe('Tier 5: Adversarial Security, State-Machine, Date Sync & Anonymization
     await chairClient.post(`/api/staff/submissions/${absSubId}/screen-abstract`, { action: 'approve' });
     await authorClient.postMultipart(`/api/track/${absSubId}/paper`, {}, { paperPdf: [samplePdfBuffer, 'full.pdf'] });
 
-    const screenAssign = await chairClient.post(`/api/staff/submissions/${absSubId}/assign-reviewer`, {
+    const screenAssign = await adminClient.post(`/api/staff/submissions/${absSubId}/assign-reviewer`, {
       reviewerUsername: 'reviewer2',
       workType: 'screening_only'
     });

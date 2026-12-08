@@ -180,12 +180,28 @@ describe('Tier 4: Scenario 3 - Conflict-of-Interest & Duplicate Safeguards', () 
     assert.equal(bulkDup.body.reviewers.length, 1);
     assert.equal(bulkDup.body.reviewerAssignments.length, 1);
 
+    const aiRevExtra = await adminClient.post('/api/staff/users', {
+      username: `ai_rev_prune_${Date.now()}`,
+      email: `ai_rev_prune_${Date.now()}@ptut.edu.pk`,
+      name: 'Dr. AI Prune Reviewer',
+      password: 'password123',
+      role: 'reviewer',
+      tracks: ['1. Artificial Intelligence, Computing & Digital Technologies']
+    });
+    assertStatus(aiRevExtra, 201);
+
     const bulkPrune = await chairAiClient.post(`/api/staff/submissions/${standardSubmissionId}/reviewers`, {
-      reviewers: ['reviewer2']
+      reviewers: [aiRevExtra.body.username]
     });
     assertStatus(bulkPrune, 200);
-    assert.deepEqual(bulkPrune.body.reviewers, ['reviewer2']);
+    assert.deepEqual(bulkPrune.body.reviewers, [aiRevExtra.body.username]);
     assert.equal(bulkPrune.body.reviewerAssignments.some(a => a.reviewerUsername === 'reviewer1'), false);
+
+    // Track Chair cannot assign reviewer2 (from Track 5) to Track 1 paper
+    const crossTrackReject = await chairAiClient.post(`/api/staff/submissions/${standardSubmissionId}/reviewers`, {
+      reviewers: ['reviewer2']
+    });
+    assertStatus(crossTrackReject, 403);
 
     // Reject test accounts in bulk /reviewers & filter GET /api/staff/reviewers
     const testUserRes = await adminClient.post('/api/staff/users', {
@@ -216,9 +232,14 @@ describe('Tier 4: Scenario 3 - Conflict-of-Interest & Duplicate Safeguards', () 
     const poolRes = await chairAiClient.get('/api/staff/reviewers');
     assertStatus(poolRes, 200);
     assert.ok(poolRes.body.some(r => r.username === 'reviewer1'), 'reviewer1 preserved');
-    assert.ok(poolRes.body.some(r => r.username === 'reviewer2'), 'reviewer2 preserved');
+    assert.equal(poolRes.body.some(r => r.username === 'reviewer2'), false, 'reviewer2 from another track excluded for Track Chair');
     assert.equal(poolRes.body.some(r => /^reviewer_\d+$/i.test(r.username)), false, 'reviewer_<digits> filtered');
     assert.equal(poolRes.body.some(r => r.username === unapprovedRes.body.username), false, 'unapproved reviewer filtered');
+
+    const adminPoolRes = await adminClient.get('/api/staff/reviewers');
+    assertStatus(adminPoolRes, 200);
+    assert.ok(adminPoolRes.body.some(r => r.username === 'reviewer1'), 'admin sees reviewer1');
+    assert.ok(adminPoolRes.body.some(r => r.username === 'reviewer2'), 'admin sees reviewer2');
   });
 
   it('7. Safeguard: Compound and dotless honorifics are normalized in COI checks', async () => {
@@ -227,7 +248,8 @@ describe('Tier 4: Scenario 3 - Conflict-of-Interest & Duplicate Safeguards', () 
       email: `coi_prof_${Date.now()}@ptut.edu.pk`,
       name: 'Prof. Dr. Tariq Qureshi',
       password: 'password123',
-      role: 'reviewer'
+      role: 'reviewer',
+      tracks: ['1. Artificial Intelligence, Computing & Digital Technologies']
     });
     assertStatus(revA, 201);
 
@@ -236,7 +258,8 @@ describe('Tier 4: Scenario 3 - Conflict-of-Interest & Duplicate Safeguards', () 
       email: `coi_nodot_${Date.now()}@ptut.edu.pk`,
       name: 'Dr Ali Raza',
       password: 'password123',
-      role: 'reviewer'
+      role: 'reviewer',
+      tracks: ['1. Artificial Intelligence, Computing & Digital Technologies']
     });
     assertStatus(revB, 201);
 
@@ -245,7 +268,8 @@ describe('Tier 4: Scenario 3 - Conflict-of-Interest & Duplicate Safeguards', () 
       email: `coi_plain_${Date.now()}@ptut.edu.pk`,
       name: 'Zainab Malik',
       password: 'password123',
-      role: 'reviewer'
+      role: 'reviewer',
+      tracks: ['1. Artificial Intelligence, Computing & Digital Technologies']
     });
     assertStatus(revC, 201);
 
@@ -295,7 +319,8 @@ describe('Tier 4: Scenario 3 - Conflict-of-Interest & Duplicate Safeguards', () 
         email: `${uname}@ptut.edu.pk`,
         name: c.revName,
         password: 'password123',
-        role: 'reviewer'
+        role: 'reviewer',
+        tracks: ['1. Artificial Intelligence, Computing & Digital Technologies']
       });
       assertStatus(revRes, 201);
 
@@ -341,7 +366,8 @@ describe('Tier 4: Scenario 3 - Conflict-of-Interest & Duplicate Safeguards', () 
       email: `${drewUname}@ptut.edu.pk`,
       name: 'Drew Smith',
       password: 'password123',
-      role: 'reviewer'
+      role: 'reviewer',
+      tracks: ['1. Artificial Intelligence, Computing & Digital Technologies']
     });
     assertStatus(drewRes, 201);
     const nonCoiPaper = await authorClient.postMultipart(

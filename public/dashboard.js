@@ -46,6 +46,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const screeningModal = document.getElementById('screeningModal');
   const reviewModal = document.getElementById('reviewModal');
   const assignReviewerModal = document.getElementById('assignReviewerModal');
+  const tcAddReviewerModal = document.getElementById('tcAddReviewerModal');
+  const tcReviewersListModal = document.getElementById('tcReviewersListModal');
+  const reminderModal = document.getElementById('reminderModal');
   const authorDrawer = document.getElementById('authorDrawer');
   const notifModal = document.getElementById('notifModal');
   const profileModal = document.getElementById('profileModal');
@@ -192,7 +195,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Dialog backdrop close & data-close buttons
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog')?.close()));
   const allDialogs = [
-    drawer, screeningModal, reviewModal, assignReviewerModal,
+    drawer, screeningModal, reviewModal, assignReviewerModal, tcAddReviewerModal, tcReviewersListModal, reminderModal,
     authorDrawer, notifModal, profileModal, addUserModal, deleteUserModal, editUserModal,
     addTrackModal, committeeModal, deleteCommitteeModal, queryDetailModal,
     cbUploadModal, cbUrlModal, cbChunksModal, cbConvModal, cbEditProviderModal
@@ -207,6 +210,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Setup Notifications & Profile
   setupNotifications();
   setupProfileModal();
+  setupReminderModal();
 
   // Load appropriate role view
   async function load() {
@@ -2532,6 +2536,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderTrackChair() {
     const chairTracks = me.tracks || (me.track ? [me.track] : []);
     document.getElementById('dashTitle').textContent = `Track Chair Workspace – ${chairTracks.join(', ') || 'All Assigned Tracks'}`;
+    const trackBadgeEl = document.getElementById('tcTrackBadgeInfo');
+    if (trackBadgeEl) {
+      trackBadgeEl.textContent = chairTracks.length ? `Scoped to Track: ${chairTracks.join(', ')}` : '';
+    }
     document.getElementById('roleLabel').textContent = 'Track Chair';
     document.getElementById('adminContainer').hidden = true;
     document.getElementById('trackChairContainer').hidden = false;
@@ -2566,7 +2574,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!tcListenersSetup) {
       document.getElementById('tcSearch')?.addEventListener('input', renderTrackChairRows);
       document.getElementById('tcFilterStage')?.addEventListener('change', renderTrackChairRows);
+      document.getElementById('btnTcAddReviewer')?.addEventListener('click', openTcAddReviewerModal);
+      document.getElementById('btnTcViewReviewers')?.addEventListener('click', openTcReviewersListModal);
+      document.getElementById('btnTcToolbarReminder')?.addEventListener('click', () => openReminderModal());
       setupTrackChairAssignModal();
+      setupTcReviewerModals();
       tcListenersSetup = true;
     }
   }
@@ -2595,6 +2607,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         </span>
       `).join('') : '<span class="muted small">None assigned</span>';
 
+      const canRemind = !['confirmed', 'rejected', 'abstract_declined'].includes(s.status);
+      const remCount = Array.isArray(s.reminders) ? s.reminders.length : 0;
+
       return `<tr>
         <td><span class="id-chip">${e(s.id)}</span></td>
         <td><strong>${e(s.title)}</strong><br><span class="muted small">${e(s.theme || '')}</span></td>
@@ -2606,6 +2621,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div style="display:inline-flex;flex-wrap:wrap;gap:0.35rem;justify-content:flex-end;">
             <button type="button" class="btn btn--primary btn--sm btn-tc-open" data-id="${e(s.id)}">Open Paper &rarr;</button>
             <button type="button" class="btn btn--ghost btn--sm btn-tc-assign" data-id="${e(s.id)}">Assign Reviewer</button>
+            <button type="button" class="btn btn--ghost btn--sm btn-tc-reminder" data-id="${e(s.id)}"${canRemind ? '' : ' disabled title="Paper is closed or confirmed; reminders are disabled"'}>Send Reminder${remCount ? ` (${remCount})` : ''}</button>
             <a href="/api/staff/submissions/${encodeURIComponent(s.id)}/blind-pdf" class="btn btn--ghost btn--sm" target="_blank" title="Download Blind Review PDF">Blind PDF</a>
           </div>
         </td>
@@ -2617,6 +2633,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     tbody.querySelectorAll('.btn-tc-assign').forEach(b => {
       b.addEventListener('click', () => openTrackChairAssignModal(b.dataset.id));
+    });
+    tbody.querySelectorAll('.btn-tc-reminder').forEach(b => {
+      b.addEventListener('click', () => openReminderModal(b.dataset.id));
     });
   }
 
@@ -2878,10 +2897,34 @@ document.addEventListener('DOMContentLoaded', async () => {
       </div>
     `;
 
+    const canRemindInDrawer = !['confirmed', 'rejected', 'abstract_declined'].includes(s.status);
+    const tcReminders = Array.isArray(s.reminders) ? s.reminders : [];
+    const remindersBox = tcReminders.length ? `
+      <div class="panel">
+        <h3>Author Reminders Sent (${tcReminders.length})</h3>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+          ${tcReminders.slice().reverse().map(r => `
+            <div class="card card--flat" style="padding:0.6rem 0.85rem;background:var(--tint);border-radius:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                <strong class="small">${e(r.senderName || r.sender)} (${e((r.senderRole || '').replace('_', ' '))}) &rarr; ${e(r.recipientName || r.recipient || 'Author')}</strong>
+                <div style="display:flex;align-items:center;gap:0.4rem;">
+                  <span class="pill small ${r.emailSent ? 'pill--ok' : 'pill--warn'}">${r.emailSent ? 'Email Sent' : 'Email Not Sent'}</span>
+                  <time class="muted small">${formatDate(r.sentAt, true)}</time>
+                </div>
+              </div>
+              <p class="small" style="margin:0.25rem 0 0;white-space:pre-line;">${r.note ? e(r.note) : '<span class="muted">Standard reminder (no custom note)</span>'}</p>
+            </div>`).join('')}
+        </div>
+      </div>
+    ` : '';
+
     document.getElementById('drawerBody').innerHTML = `
-      <div class="btn-row" style="margin:0">
-        ${pill(s.label || s.status, s.tone || '')}
-        <span class="pill pill--info">${e(s.theme || '')}</span>
+      <div class="btn-row" style="margin:0;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+          ${pill(s.label || s.status, s.tone || '')}
+          <span class="pill pill--info">${e(s.theme || '')}</span>
+        </div>
+        ${canRemindInDrawer ? `<button type="button" class="btn btn--warm btn--sm" id="btnTcDrawerReminder">Send Reminder</button>` : ''}
       </div>
       <div id="drawerNotice" class="notice" role="alert" hidden style="margin-top:0.75rem;"></div>
 
@@ -2891,6 +2934,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ${stage3Panel}
       ${reviewsHtml}
       ${cameraReadyPanel}
+      ${remindersBox}
 
       <div class="panel">
         <h3>Abstract</h3>
@@ -2990,6 +3034,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.getElementById('btnTcAssignMore')?.addEventListener('click', () => {
       openTrackChairAssignModal(s.id);
+    });
+
+    document.getElementById('btnTcDrawerReminder')?.addEventListener('click', () => {
+      openReminderModal(s.id);
     });
 
     document.getElementById('btnTcSubmitRec')?.addEventListener('click', async () => {
@@ -3099,10 +3147,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!drawer.open) drawer.showModal();
   }
 
+  function normalizeTrackNameClient(raw) {
+    return String(raw || '')
+      .replace(/^track\s*\d+[\.\:\-\)]?\s*/i, '')
+      .replace(/^\d+[\.\:\-\)]?\s*/, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function clientTracksMatch(a, b) {
+    const na = normalizeTrackNameClient(a);
+    const nb = normalizeTrackNameClient(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    return na.length >= 6 && nb.length >= 6 && (na.includes(nb) || nb.includes(na));
+  }
+
   async function openTrackChairAssignModal(id) {
     currentAssignSubId = id;
     document.getElementById('assignModalSubId').textContent = id;
-    document.getElementById('assignNotice').hidden = true;
+    const assignNotice = document.getElementById('assignNotice');
+    assignNotice.hidden = true;
 
     const assignForm = document.getElementById('assignReviewerForm');
     if (assignForm) {
@@ -3115,22 +3181,52 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (deadlineInput) deadlineInput.value = meta?.dates?.paperDecisions || '2027-02-14';
     const formalRadio = document.querySelector('input[name="assignWorkType"][value="formal_review"]');
     if (formalRadio) formalRadio.checked = true;
+    const confirmBtn = document.getElementById('btnConfirmAssignment');
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'Confirm Assignment';
+    }
 
-    // Load available reviewers
+    // Load available reviewers strictly scoped to the Track Chair's & submission's track
     const revSelect = document.getElementById('assignReviewerSelect');
     try {
-      const revs = await api('/api/staff/reviewers');
       const targetSub = items.find(x => x.id === id);
-      revSelect.innerHTML = '<option value="">-- Choose Reviewer --</option>' + revs.map(r => {
-        const uName = typeof r === 'string' ? r : r.username;
-        const isAssigned = (targetSub?.reviewers || []).includes(uName) || (targetSub?.reviewerAssignments || []).some(a => a.reviewerUsername === uName);
-        const wl = r.workload ? ` [Assigned: ${r.workload.assignedCount}, Completed: ${r.workload.completedReviews}]` : '';
-        const flag = isAssigned ? ' (Already Assigned)' : '';
-        const disp = typeof r === 'string' ? r : `${r.name || r.username} (${r.username})${r.track ? ' – ' + r.track : ''}${wl}${flag}`;
-        return `<option value="${e(uName)}"${isAssigned ? ' disabled' : ''}>${e(disp)}</option>`;
-      }).join('');
-    } catch {
+      const endpoint = me?.role === 'track_chair'
+        ? `/api/staff/reviewers?submissionId=${encodeURIComponent(id)}`
+        : '/api/staff/reviewers';
+      const revs = await api(endpoint);
+      const chairTracks = me?.tracks || (me?.track ? [me.track] : []);
+      const filteredRevs = me?.role === 'track_chair'
+        ? revs.filter(r => {
+            const rTracks = Array.isArray(r.tracks) && r.tracks.length ? r.tracks : (r.track ? [r.track] : []);
+            const matchesChair = rTracks.some(rt => chairTracks.some(ct => clientTracksMatch(rt, ct)));
+            const matchesSub = !targetSub?.theme || rTracks.some(rt => clientTracksMatch(rt, targetSub.theme));
+            return matchesChair && matchesSub;
+          })
+        : revs;
+
+      if (!filteredRevs.length) {
+        revSelect.innerHTML = '<option value="">-- No reviewers assigned to your track --</option>';
+        if (confirmBtn) confirmBtn.disabled = true;
+        assignNotice.className = 'notice notice--warn';
+        assignNotice.textContent = 'No reviewers are currently assigned to this track yet. Click "+ Add Reviewer" in the toolbar to add a reviewer to your track.';
+        assignNotice.hidden = false;
+      } else {
+        revSelect.innerHTML = '<option value="">-- Choose Reviewer --</option>' + filteredRevs.map(r => {
+          const uName = typeof r === 'string' ? r : r.username;
+          const isAssigned = (targetSub?.reviewers || []).includes(uName) || (targetSub?.reviewerAssignments || []).some(a => a.reviewerUsername === uName);
+          const wl = r.workload ? ` [Assigned: ${r.workload.assignedCount}, Completed: ${r.workload.completedReviews}]` : '';
+          const flag = isAssigned ? ' (Already Assigned)' : '';
+          const disp = typeof r === 'string' ? r : `${r.name || r.username} (${r.username})${r.track ? ' – ' + r.track : ''}${wl}${flag}`;
+          return `<option value="${e(uName)}"${isAssigned ? ' disabled' : ''}>${e(disp)}</option>`;
+        }).join('');
+      }
+    } catch (err) {
       revSelect.innerHTML = '<option value="">No reviewers available</option>';
+      if (confirmBtn) confirmBtn.disabled = true;
+      assignNotice.className = 'notice notice--bad';
+      assignNotice.textContent = err?.message || 'Unable to load reviewers for this track.';
+      assignNotice.hidden = false;
     }
 
     assignReviewerModal.showModal();
@@ -3141,6 +3237,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       event.preventDefault();
       clearFieldErrors(event.currentTarget);
       const nBox = document.getElementById('assignNotice');
+      const submitBtn = document.getElementById('btnConfirmAssignment');
       nBox.hidden = true;
       const reviewerUsername = document.getElementById('assignReviewerSelect').value;
       const workType = document.querySelector('input[name="assignWorkType"]:checked')?.value || 'formal_review';
@@ -3149,9 +3246,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (!reviewerUsername) {
         showFieldError('assignReviewerSelect', 'Please select a reviewer.');
+        nBox.className = 'notice notice--bad';
         nBox.textContent = 'Please select a reviewer.';
         nBox.hidden = false;
         return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Assigning...';
       }
 
       try {
@@ -3172,8 +3275,386 @@ document.addEventListener('DOMContentLoaded', async () => {
           load();
         }
       } catch (err) {
+        nBox.className = 'notice notice--bad';
         nBox.textContent = err.message;
         nBox.hidden = false;
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Confirm Assignment';
+        }
+      }
+    });
+  }
+
+  function openTcAddReviewerModal() {
+    if (!tcAddReviewerModal) return;
+    const form = document.getElementById('tcAddReviewerForm');
+    if (form) {
+      form.reset();
+      clearFieldErrors(form);
+    }
+    const nBox = document.getElementById('tcAddReviewerNotice');
+    if (nBox) {
+      nBox.hidden = true;
+      nBox.textContent = '';
+    }
+    const chairTracks = me?.tracks || (me?.track ? [me.track] : []);
+    const trackSelect = document.getElementById('tcRevTrackSelect');
+    if (trackSelect) {
+      if (chairTracks.length) {
+        trackSelect.innerHTML = chairTracks.map((t, idx) => `<option value="${e(t)}"${idx === 0 ? ' selected' : ''}>${e(t)}</option>`).join('');
+      } else {
+        trackSelect.innerHTML = '<option value="">No track assigned to your account</option>';
+      }
+    }
+    const submitBtn = document.getElementById('btnConfirmTcAddReviewer');
+    if (submitBtn) {
+      submitBtn.disabled = chairTracks.length === 0 && me?.role === 'track_chair';
+      submitBtn.textContent = 'Create & Add Reviewer';
+    }
+    if (!chairTracks.length && me?.role === 'track_chair' && nBox) {
+      nBox.className = 'notice notice--bad';
+      nBox.textContent = 'Your Track Chair account has no assigned track. Contact an administrator.';
+      nBox.hidden = false;
+    }
+    tcAddReviewerModal.showModal();
+  }
+
+  async function renderTcReviewersListBody() {
+    const body = document.getElementById('tcReviewersListBody');
+    const metaEl = document.getElementById('tcReviewersListMeta');
+    const chairTracks = me?.tracks || (me?.track ? [me.track] : []);
+    if (metaEl) {
+      metaEl.textContent = chairTracks.length
+        ? `Showing reviewers assigned to: ${chairTracks.join(', ')}`
+        : 'Showing reviewers in your track.';
+    }
+    if (!body) return;
+    body.innerHTML = '<p class="muted small">Loading track reviewers...</p>';
+
+    try {
+      const list = await api('/api/staff/reviewers');
+      const scoped = me?.role === 'track_chair'
+        ? list.filter(r => {
+            const rTracks = Array.isArray(r.tracks) && r.tracks.length ? r.tracks : (r.track ? [r.track] : []);
+            return rTracks.some(rt => chairTracks.some(ct => clientTracksMatch(rt, ct)));
+          })
+        : list;
+
+      if (!scoped.length) {
+        body.innerHTML = '<div class="notice notice--warn small">No reviewers are currently registered for your track. Click "+ Add Reviewer" below to add one.</div>';
+        return;
+      }
+
+      body.innerHTML = scoped.map(r => `
+        <div class="card card--flat" style="padding:0.75rem 0.9rem;background:var(--tint);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <div>
+            <strong>${e(r.name || r.username)}</strong> <code class="small">@${e(r.username)}</code>
+            <div class="muted small">${e([r.affiliation, r.department].filter(Boolean).join(' · ') || 'No affiliation listed')}</div>
+            <div style="margin-top:0.25rem;display:flex;gap:0.35rem;flex-wrap:wrap;">
+              ${(Array.isArray(r.tracks) && r.tracks.length ? r.tracks : (r.track ? [r.track] : [])).map(t => `<span class="pill pill--info small">${e(t)}</span>`).join('')}
+            </div>
+          </div>
+          <div style="text-align:right;" class="small muted">
+            <div>Assigned: <strong>${r.workload?.assignedCount ?? 0}</strong></div>
+            <div>Completed: <strong>${r.workload?.completedReviews ?? 0}</strong></div>
+          </div>
+        </div>
+      `).join('');
+    } catch (err) {
+      body.innerHTML = `<div class="notice notice--bad small">${e(err?.message || 'Unable to load track reviewers.')}</div>`;
+    }
+  }
+
+  async function openTcReviewersListModal() {
+    if (!tcReviewersListModal) return;
+    tcReviewersListModal.showModal();
+    await renderTcReviewersListBody();
+  }
+
+  function setupTcReviewerModals() {
+    document.getElementById('btnTcListToAddReviewer')?.addEventListener('click', () => {
+      tcReviewersListModal?.close();
+      openTcAddReviewerModal();
+    });
+
+    const form = document.getElementById('tcAddReviewerForm');
+    if (!form) return;
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      clearFieldErrors(form);
+      const nBox = document.getElementById('tcAddReviewerNotice');
+      const submitBtn = document.getElementById('btnConfirmTcAddReviewer');
+      if (nBox) nBox.hidden = true;
+
+      const track = (document.getElementById('tcRevTrackSelect')?.value || '').trim();
+      const name = (document.getElementById('tcRevName')?.value || '').trim();
+      const username = (document.getElementById('tcRevUsername')?.value || '').trim().toLowerCase();
+      const email = (document.getElementById('tcRevEmail')?.value || '').trim().toLowerCase();
+      const password = String(document.getElementById('tcRevPassword')?.value || '');
+      const affiliation = (document.getElementById('tcRevAffiliation')?.value || '').trim();
+      const department = (document.getElementById('tcRevDepartment')?.value || '').trim();
+      const scholarUrl = (document.getElementById('tcRevScholarUrl')?.value || '').trim();
+
+      let hasError = false;
+      if (!track && me?.role === 'track_chair') {
+        showFieldError('tcRevTrackSelect', 'Track is required.');
+        hasError = true;
+      }
+      if (!name) {
+        showFieldError('tcRevName', 'Full name is required.');
+        hasError = true;
+      }
+      if (!username || username.length < 3) {
+        showFieldError('tcRevUsername', 'Username must be at least 3 characters.');
+        hasError = true;
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showFieldError('tcRevEmail', 'Valid email address is required.');
+        hasError = true;
+      }
+      if (password.length < 6) {
+        showFieldError('tcRevPassword', 'Password must be at least 6 characters.');
+        hasError = true;
+      }
+      if (hasError) return;
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating...';
+      }
+
+      try {
+        const res = await api('/api/staff/track-chair/reviewers', {
+          method: 'POST',
+          body: {
+            track,
+            tracks: track ? [track] : [],
+            name,
+            username,
+            email,
+            password,
+            affiliation,
+            department,
+            scholarUrl
+          }
+        });
+        tcAddReviewerModal?.close();
+        form.reset();
+        const revLabel = res?.reviewer?.name || username;
+        showToast(`Reviewer "${revLabel}" added to your track.`, 'ok');
+        if (tcReviewersListModal?.open) {
+          await renderTcReviewersListBody();
+        }
+      } catch (err) {
+        if (nBox) {
+          nBox.className = 'notice notice--bad';
+          nBox.textContent = err?.message || 'Unable to add reviewer.';
+          nBox.hidden = false;
+        } else {
+          showToast(err?.message || 'Unable to add reviewer.', 'bad');
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Create & Add Reviewer';
+        }
+      }
+    });
+  }
+
+  // ========================================================
+  // SHARED REMINDER MODAL (TRACK CHAIR & REVIEWER)
+  // ========================================================
+  let currentReminderRequestId = '';
+  let reminderSubmitting = false;
+
+  function populateReminderModalForSubmission(targetSubId) {
+    const cleanId = String(targetSubId || '').trim();
+    const record = cleanId
+      ? items.find(x => x.id === cleanId || x.submissionId === cleanId)
+      : null;
+    const isReviewerRole = me?.role === 'reviewer';
+    const statusVal = isReviewerRole ? record?.submissionStatus : record?.status;
+    const isTerminalOrClosed = !cleanId || ['confirmed', 'rejected', 'abstract_declined'].includes(statusVal) || (isReviewerRole && record?.status === 'declined');
+
+    document.getElementById('reminderModalSubId').textContent = cleanId || 'Select Paper';
+    document.getElementById('reminderSubId').value = cleanId;
+    const title = record?.title || record?.submission?.title || '';
+    document.getElementById('reminderPaperTitle').textContent = title ? `Paper: "${title}"` : '';
+
+    const hintEl = document.getElementById('reminderHint');
+    if (hintEl) {
+      if (!cleanId) {
+        hintEl.textContent = 'No active track paper is available for sending reminders right now.';
+      } else if (isReviewerRole) {
+        hintEl.textContent = 'The reminder will be delivered to the corresponding author via portal notification and email while preserving strict double-blind confidentiality.';
+      } else {
+        const authorInfo = [record?.contact?.name, record?.contact?.email].filter(Boolean).join(' · ');
+        hintEl.textContent = authorInfo
+          ? `Recipient: ${authorInfo} (via portal notification and email).`
+          : 'The reminder will be sent to the corresponding author via portal notification and email.';
+      }
+    }
+
+    const nBox = document.getElementById('reminderNotice');
+    if (nBox) {
+      if (cleanId && isTerminalOrClosed) {
+        nBox.className = 'notice notice--warn';
+        nBox.textContent = 'Reminders cannot be sent for closed, declined, or confirmed submissions.';
+        nBox.hidden = false;
+      } else {
+        nBox.hidden = true;
+        nBox.textContent = '';
+      }
+    }
+
+    const submitBtn = document.getElementById('btnConfirmReminder');
+    if (submitBtn) {
+      submitBtn.disabled = Boolean(!cleanId || isTerminalOrClosed);
+      submitBtn.textContent = 'Send Reminder';
+    }
+
+    const historyWrap = document.getElementById('reminderHistoryWrap');
+    const historyList = document.getElementById('reminderHistoryList');
+    const pastReminders = isReviewerRole ? (record?.myReminders || []) : (record?.reminders || []);
+    if (historyWrap && historyList) {
+      if (cleanId && pastReminders.length) {
+        historyWrap.hidden = false;
+        historyList.innerHTML = pastReminders.slice().reverse().map(r => `
+          <div class="card card--flat" style="padding:0.5rem 0.75rem;background:var(--tint);border-radius:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <strong class="small">${isReviewerRole ? 'Sent by you' : e(r.senderName || r.sender)}</strong>
+              <div style="display:flex;align-items:center;gap:0.4rem;">
+                <span class="pill small ${r.emailSent ? 'pill--ok' : 'pill--warn'}">${r.emailSent ? 'Email Sent' : 'Email Not Sent'}</span>
+                <time class="muted small">${formatDate(r.sentAt, true)}</time>
+              </div>
+            </div>
+            <p class="small" style="margin:0.2rem 0 0;white-space:pre-line;">${r.note ? e(r.note) : '<span class="muted">Standard reminder (no note)</span>'}</p>
+          </div>
+        `).join('');
+      } else {
+        historyWrap.hidden = true;
+        historyList.innerHTML = '';
+      }
+    }
+  }
+
+  function openReminderModal(subId = '') {
+    if (!reminderModal) return;
+    const isReviewerRole = me?.role === 'reviewer';
+    const form = document.getElementById('reminderForm');
+    if (form) clearFieldErrors(form);
+    const noteEl = document.getElementById('reminderNote');
+    if (noteEl) noteEl.value = '';
+
+    currentReminderRequestId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    reminderSubmitting = false;
+
+    const selectWrap = document.getElementById('reminderPaperSelectWrap');
+    const selectEl = document.getElementById('reminderPaperSelect');
+
+    let targetSubId = String(subId || '').trim();
+    if (!targetSubId && selectWrap && selectEl) {
+      const selectable = items.filter(x => {
+        const st = isReviewerRole ? x.submissionStatus : x.status;
+        return !['confirmed', 'rejected', 'abstract_declined'].includes(st) && (!isReviewerRole || x.status !== 'declined');
+      });
+      const pool = selectable.length ? selectable : items;
+      if (!pool.length) {
+        selectWrap.hidden = true;
+        selectEl.innerHTML = '';
+        populateReminderModalForSubmission('');
+        reminderModal.showModal();
+        return;
+      }
+      selectWrap.hidden = false;
+      selectEl.innerHTML = pool.map((x, idx) => {
+        const sid = isReviewerRole ? (x.submissionId || x.submission?.id) : x.id;
+        const stitle = isReviewerRole ? (x.submission?.title || x.title) : x.title;
+        return `<option value="${e(sid)}"${idx === 0 ? ' selected' : ''}>${e(sid)} – ${e(stitle || 'Untitled Paper')}</option>`;
+      }).join('');
+      targetSubId = selectEl.value;
+    } else if (selectWrap && selectEl) {
+      selectWrap.hidden = true;
+      selectEl.innerHTML = '';
+    }
+
+    populateReminderModalForSubmission(targetSubId);
+    reminderModal.showModal();
+  }
+
+  function setupReminderModal() {
+    const form = document.getElementById('reminderForm');
+    if (!form) return;
+
+    const paperSelectEl = document.getElementById('reminderPaperSelect');
+    paperSelectEl?.addEventListener('change', () => {
+      currentReminderRequestId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      populateReminderModalForSubmission(paperSelectEl.value);
+    });
+
+    const noteEl = document.getElementById('reminderNote');
+    noteEl?.addEventListener('input', () => {
+      // Editing the note grants a fresh request token while keeping 15s identical-note protection on the server
+      currentReminderRequestId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (reminderSubmitting) return;
+
+      const subId = document.getElementById('reminderSubId').value.trim();
+      const note = (document.getElementById('reminderNote')?.value || '').trim();
+      const nBox = document.getElementById('reminderNotice');
+      const submitBtn = document.getElementById('btnConfirmReminder');
+      if (!subId) return;
+
+      if (nBox) nBox.hidden = true;
+      reminderSubmitting = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+      }
+
+      try {
+        const res = await api(`/api/staff/submissions/${encodeURIComponent(subId)}/reminder`, {
+          method: 'POST',
+          body: { note, requestId: currentReminderRequestId }
+        });
+
+        if (me?.role === 'track_chair' && res.submission) {
+          items = items.map(x => (x.id === res.submission.id ? res.submission : x));
+          renderTrackChairRows();
+          if (drawer?.open && openId === res.submission.id) {
+            openTrackChairDrawer(res.submission.id);
+          }
+        } else if (me?.role === 'reviewer' && res.view) {
+          items = items.map(x => (x.submissionId === res.view.submissionId ? res.view : x));
+          renderReviewer();
+        } else if (me?.role === 'admin' && res.submission) {
+          items = items.map(x => (x.id === res.submission.id ? res.submission : x));
+        }
+
+        reminderModal.close();
+        const emailWasSent = res.emailSent !== undefined ? Boolean(res.emailSent) : Boolean(res.reminder?.emailSent);
+        showToast(res.message || 'Reminder sent to the corresponding author.', emailWasSent ? 'ok' : 'warn', emailWasSent ? 4500 : 7500);
+      } catch (err) {
+        if (nBox) {
+          nBox.className = 'notice notice--bad';
+          nBox.textContent = err.message || 'Failed to send reminder.';
+          nBox.hidden = false;
+        } else {
+          showToast(err.message || 'Failed to send reminder.', 'bad');
+        }
+      } finally {
+        reminderSubmitting = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send Reminder';
+        }
       }
     });
   }
@@ -3248,7 +3729,13 @@ document.addEventListener('DOMContentLoaded', async () => {
               ${(sub.paperDocx || asg.paperDocx) ? `<a href="/api/staff/submissions/${encodeURIComponent(asg.submissionId || sub.id)}/files/${encodeURIComponent((sub.paperDocx || asg.paperDocx).storedName)}" class="btn btn--warm btn--sm" target="_blank">Word (.docx)</a>` : ''}
               ${(sub.paperPdf || asg.paperPdf) ? `<a href="/api/staff/submissions/${encodeURIComponent(asg.submissionId || sub.id)}/files/${encodeURIComponent((sub.paperPdf || asg.paperPdf).storedName)}" class="btn btn--primary btn--sm" target="_blank">PDF (.pdf)</a>` : (sub.paperFile ? `<a href="/api/staff/submissions/${encodeURIComponent(asg.submissionId || sub.id)}/files/${encodeURIComponent(sub.paperFile.storedName)}" class="btn btn--ghost btn--sm" target="_blank">Manuscript File</a>` : '')}
             </div>
-            <div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+              ${(() => {
+                const canRevRemind = !['confirmed', 'rejected', 'abstract_declined'].includes(asg.submissionStatus) && asg.status !== 'declined';
+                return `<button type="button" class="btn btn--ghost btn--sm btn-rev-reminder" data-sub-id="${e(asg.submissionId || sub.id)}"${canRevRemind ? '' : ' disabled title="Paper is closed, confirmed, or assignment declined"'}>
+                  Send Reminder${asg.remindersCount ? ` (${asg.remindersCount})` : ''}
+                </button>`;
+              })()}
               ${isScreening ? `
                 <button type="button" class="btn btn--warm btn--sm btn-open-screening" data-asg-id="${e(asg.id)}" data-sub-id="${e(asg.submissionId || sub.id)}">
                   ${isCompleted ? 'Edit Screening' : 'Submit Screening'}
@@ -3264,7 +3751,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       `;
     }).join('');
 
-    // Attach screening & formal review dialog openers
+    // Attach screening, formal review, and reminder dialog openers
+    grid.querySelectorAll('.btn-rev-reminder').forEach(b => {
+      b.addEventListener('click', () => openReminderModal(b.dataset.subId));
+    });
     grid.querySelectorAll('.btn-open-screening').forEach(b => {
       b.addEventListener('click', () => openScreeningOnlyModal(b.dataset.asgId, b.dataset.subId));
     });

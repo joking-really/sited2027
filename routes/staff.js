@@ -3,6 +3,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const multer = require('multer');
 const AdmZip = require('adm-zip');
 const C = require('../lib/conference');
@@ -104,6 +105,10 @@ function reviewerView(s, username) {
   const myReview = (s.reviews || []).find(r => r.reviewer === username && r.round === (s.round || 1)) || null;
   const confDates = conferenceSettings.getSettings().dates || {};
 
+  const myReminders = (s.reminders || [])
+    .filter(r => String(r.sender || '').toLowerCase() === String(username || '').toLowerCase())
+    .map(({ recipient, recipientName, recipientUsername, ...safeRem }) => safeRem);
+
   return {
     id: assignment?.id || s.id,
     assignmentId: assignment?.id || s.id,
@@ -115,12 +120,15 @@ function reviewerView(s, username) {
     paperType: s.paperType,
     round: s.round,
     status: assignment?.status || s.status,
+    submissionStatus: s.status,
     assignmentType,
     workType: assignmentType,
     assignmentStatus: assignment?.status || 'assigned',
     deadline: assignment?.deadline || confDates.paperDecisions || '2027-02-14',
     instructions: assignment?.instructions || '',
     open: true,
+    myReminders,
+    remindersCount: myReminders.length,
     paper: paper ? { storedName: paper.storedName, round: paper.round, kind: paper.kind } : null,
     paperPdf: paperPdf ? { storedName: paperPdf.storedName, round: paperPdf.round, kind: paperPdf.kind } : null,
     paperDocx: paperDocx ? { storedName: paperDocx.storedName, round: paperDocx.round, kind: paperDocx.kind } : null,
@@ -158,10 +166,49 @@ function trackMatches(chairTrack, submissionTheme) {
   if (!chairTrack || !submissionTheme) return false;
   const ct = String(chairTrack).trim().toLowerCase();
   const st = String(submissionTheme).trim().toLowerCase();
-  if (ct === st || st.includes(ct) || ct.includes(st)) return true;
-  const ctBare = ct.replace(/^\d+\.\s*/, '').trim();
-  const stBare = st.replace(/^\d+\.\s*/, '').trim();
-  return Boolean(ctBare && stBare && (ctBare === stBare || stBare.includes(ctBare) || ctBare.includes(stBare)));
+  if (ct === st) return true;
+  const ctBare = ct.replace(/^track\s*\d+[\.\:\-\)]?\s*/i, '').replace(/^\d+[\.\:\-\)]?\s*/, '').trim();
+  const stBare = st.replace(/^track\s*\d+[\.\:\-\)]?\s*/i, '').replace(/^\d+[\.\:\-\)]?\s*/, '').trim();
+  if (ctBare && stBare && ctBare === stBare) return true;
+  if (ctBare.length >= 6 && stBare.length >= 6 && (stBare.includes(ctBare) || ctBare.includes(stBare))) {
+    return true;
+  }
+  return false;
+}
+
+function getUserTracks(user) {
+  if (!user) return [];
+  const list = [];
+  if (Array.isArray(user.tracks)) list.push(...user.tracks);
+  if (Array.isArray(user.assignedTracks)) list.push(...user.assignedTracks);
+  if (typeof user.track === 'string' && user.track.trim()) list.push(user.track);
+  return [...new Set(list.map(t => String(t || '').trim()).filter(Boolean))];
+}
+
+function canonicalTrackMatches(trackA, trackB) {
+  if (!trackA || !trackB) return false;
+  if (trackMatches(trackA, trackB)) return true;
+  const allTracks = tracks.getTracks();
+  const findTrack = val => {
+    const low = String(val || '').trim().toLowerCase();
+    if (!low) return null;
+    return allTracks.find(t =>
+      String(t.id || '').toLowerCase() === low ||
+      String(t.no || '').toLowerCase() === low ||
+      String(t.slug || '').toLowerCase() === low ||
+      (Array.isArray(t.aliases) && t.aliases.some(a => String(a || '').toLowerCase() === low)) ||
+      trackMatches(t.title, val)
+    ) || null;
+  };
+  const ta = findTrack(trackA);
+  const tb = findTrack(trackB);
+  return Boolean(ta && tb && ta.id === tb.id);
+}
+
+function userMatchesAnyTrack(user, targetTracks) {
+  const uTracks = getUserTracks(user);
+  if (!uTracks.length || !Array.isArray(targetTracks) || !targetTracks.length) return false;
+  return uTracks.some(ut => targetTracks.some(tt => canonicalTrackMatches(ut, tt)));
 }
 
 function findTrackChairForSubmission(submission) {
@@ -861,11 +908,52 @@ router.post('/users/:username/reset-password', admin, (req, res) => {
   res.json({ ok: true, message: `Password for ${req.params.username} has been reset.` });
 });
 
-// Reviewers list for assignment dropdowns with live workload stats and filtering
+// Reviewers list for assignment dropdowns with live workload stats and track-scoped filtering
 router.get('/reviewers', requireStaff('admin', 'track_chair'), (req, res) => {
   const allSubs = store.all();
+  const reqTrack = text(req.query?.track, 200);
+  const reqSubId = text(req.query?.submissionId, 40);
+  let targetTracks = null;
+
+  if (req.user.role === 'track_chair') {
+    const chairTracks = getUserTracks(req.user);
+    if (reqSubId) {
+      const sub = store.get(reqSubId);
+      if (!sub) throw httpError(404, 'No submission with that ID.');
+      if (!chairTracks.some(ct => canonicalTrackMatches(ct, sub.theme))) {
+        throw httpError(403, 'This submission belongs to a track outside your assignment.');
+      }
+      targetTracks = [sub.theme];
+    } else if (reqTrack) {
+      if (!chairTracks.some(ct => canonicalTrackMatches(ct, reqTrack))) {
+        throw httpError(403, 'You cannot view reviewers for a track outside your assignment.');
+      }
+      targetTracks = [reqTrack];
+    } else {
+      targetTracks = chairTracks;
+    }
+  } else if (reqSubId) {
+    const sub = store.get(reqSubId);
+    if (!sub) throw httpError(404, 'No submission with that ID.');
+    targetTracks = [sub.theme];
+  } else if (reqTrack) {
+    targetTracks = [reqTrack];
+  }
+
   const list = users.getUsers()
-    .filter(u => u.role === 'reviewer' && u.active !== false && u.approved !== false && !isTestReviewerAccount(u.username))
+    .filter(u => {
+      if (u.role !== 'reviewer' || u.active === false || u.approved === false || isTestReviewerAccount(u.username)) {
+        return false;
+      }
+      if (req.user.role === 'track_chair') {
+        const chairTracks = getUserTracks(req.user);
+        if (!userMatchesAnyTrack(u, chairTracks)) return false;
+      }
+      if (targetTracks) {
+        return userMatchesAnyTrack(u, targetTracks);
+      }
+      return true;
+    })
     .map(u => {
       let assignedCount = 0;
       let completedReviews = 0;
@@ -894,7 +982,7 @@ router.get('/reviewers', requireStaff('admin', 'track_chair'), (req, res) => {
         affiliation: u.affiliation || '',
         department: u.department || '',
         track: u.track || (u.tracks ? u.tracks[0] : ''),
-        tracks: u.tracks || (u.track ? [u.track] : []),
+        tracks: getUserTracks(u),
         scholarUrl: u.scholarUrl || '',
         workload: {
           assignedCount,
@@ -905,6 +993,110 @@ router.get('/reviewers', requireStaff('admin', 'track_chair'), (req, res) => {
     });
 
   res.json(list);
+});
+
+// Track Chair (+ Admin) endpoint to add/register a new Reviewer scoped strictly to the chair's assigned track(s)
+router.post('/track-chair/reviewers', trackChair, (req, res) => {
+  const b = req.body || {};
+  const requestedRole = text(b.role, 40).toLowerCase();
+  if (requestedRole && requestedRole !== 'reviewer') {
+    throw httpError(403, 'Track Chairs may only create reviewer accounts.');
+  }
+
+  const name = text(b.name, 140);
+  const email = text(b.email, 160).toLowerCase();
+  const password = String(b.password || '');
+  const affiliation = text(b.affiliation, 200);
+  const department = text(b.department, 160);
+  const title = text(b.title, 40);
+  const country = text(b.country, 80);
+  const scholarUrl = text(b.scholarUrl, 300);
+
+  if (!name) throw httpError(400, 'Reviewer full name is required.');
+  if (!isEmail(email)) throw httpError(400, 'Please enter a valid reviewer email address.');
+  if (password.length < 6) throw httpError(400, 'Password must be at least 6 characters.');
+
+  let username = text(b.username, 60).toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  if (!username) {
+    const base = (email.split('@')[0] || 'reviewer').replace(/[^a-z0-9._-]/g, '') || 'reviewer';
+    username = base.length >= 3 ? base : `rev_${base}`;
+    let suffix = 1;
+    while (users.findUser(username)) {
+      username = `${base}_${suffix++}`;
+    }
+  }
+  if (username.length < 3) {
+    throw httpError(400, 'Username must be at least 3 characters (letters, numbers, ".", "_", "-").');
+  }
+  if (isTestReviewerAccount(username)) {
+    throw httpError(400, 'Please choose a standard reviewer username.');
+  }
+
+  const requestedTracksRaw = Array.isArray(b.tracks)
+    ? b.tracks
+    : (typeof b.track === 'string' && b.track.trim() ? [b.track] : []);
+  const requestedTracks = [...new Set(requestedTracksRaw.map(t => text(t, 200)).filter(Boolean))];
+
+  let assignedTracks = [];
+  if (req.user.role === 'track_chair') {
+    const chairTracks = getUserTracks(req.user);
+    if (!chairTracks.length) {
+      throw httpError(403, 'Your Track Chair account has no track assigned. Contact an administrator.');
+    }
+    if (requestedTracks.length) {
+      const hasUnauthorizedTrack = requestedTracks.some(rt => !chairTracks.some(ct => canonicalTrackMatches(ct, rt)));
+      if (hasUnauthorizedTrack) {
+        throw httpError(403, 'You can only add reviewers to your own assigned track.');
+      }
+      assignedTracks = requestedTracks;
+    } else {
+      assignedTracks = chairTracks;
+    }
+  } else {
+    assignedTracks = requestedTracks;
+  }
+
+  const created = users.createUser({
+    username,
+    email,
+    password,
+    name,
+    role: 'reviewer',
+    affiliation,
+    department,
+    title,
+    country,
+    scholarUrl,
+    track: assignedTracks[0] || '',
+    tracks: assignedTracks,
+    active: true,
+    approved: true
+  });
+
+  logActivity({
+    actor: req.user,
+    action: 'create_track_reviewer',
+    targetType: 'user',
+    targetId: created.username,
+    details: `Added track reviewer ${created.name} (${created.username}) for track(s): ${assignedTracks.join(', ') || 'Unassigned'}`
+  });
+
+  createNotification({
+    recipient: 'admin',
+    title: 'New Track Reviewer Added',
+    message: `${req.user.name || req.user.username} added reviewer "${created.name}" (${created.username}) to track "${assignedTracks[0] || 'N/A'}".`,
+    link: '/dashboard?tab=users',
+    type: 'info'
+  });
+
+  res.status(201).json({
+    ok: true,
+    reviewer: {
+      ...created,
+      tracks: getUserTracks(created),
+      workload: { assignedCount: 0, completedReviews: 0, activeAssignments: 0 }
+    }
+  });
 });
 
 // ==========================================
@@ -1165,6 +1357,13 @@ router.post('/submissions/:id/assign-reviewer', trackChair, (req, res) => {
 
   if (isTestReviewerAccount(rawReviewerInput) || isTestReviewerAccount(reviewerUser.username)) {
     throw httpError(400, 'Cannot assign test accounts.');
+  }
+
+  if (req.user.role === 'track_chair') {
+    const chairTracks = getUserTracks(req.user);
+    if (!userMatchesAnyTrack(reviewerUser, chairTracks) || !userMatchesAnyTrack(reviewerUser, [item.theme])) {
+      throw httpError(403, 'You can only assign reviewers assigned to your track.');
+    }
   }
 
   const reviewerUsername = reviewerUser.username;
@@ -1756,6 +1955,200 @@ router.post('/submissions/:id/abstract', requireStaff('admin', 'track_chair'), (
   res.json(req.user.role === 'admin' ? adminView(updated) : trackChairView(updated));
 });
 
+// Send Reminder to Corresponding Author (Track Chair, Reviewer, Admin)
+router.get('/submissions/:id/reminders', requireStaff('track_chair', 'reviewer', 'admin'), (req, res) => {
+  const item = load(req);
+  const reminders = Array.isArray(item.reminders) ? item.reminders : [];
+  if (req.user.role === 'reviewer') {
+    const mine = reminders
+      .filter(r => String(r.sender || '').toLowerCase() === String(req.user.username || '').toLowerCase())
+      .map(({ recipient, recipientName, recipientUsername, ...safe }) => safe);
+    return res.json(mine);
+  }
+  res.json(reminders);
+});
+
+router.post('/submissions/:id/reminder', requireStaff('track_chair', 'reviewer', 'admin'), async (req, res, next) => {
+  try {
+    const item = load(req);
+    ensureNotTerminal(item);
+    if (['rejected', 'abstract_declined'].includes(item.status)) {
+      throw httpError(409, 'Reminders cannot be sent for closed or declined submissions.');
+    }
+
+    if (req.user.role === 'reviewer') {
+      const revAsg = (item.reviewerAssignments || []).find(
+        a => String(a.reviewerUsername || '').toLowerCase() === String(req.user.username || '').toLowerCase()
+      );
+      if (revAsg && revAsg.status === 'declined') {
+        throw httpError(409, 'Cannot send a reminder for a declined review assignment.');
+      }
+    }
+
+    const note = text(req.body?.note, 2000);
+    const requestId = text(req.body?.requestId, 100);
+    const senderLower = String(req.user.username || '').toLowerCase();
+    const existingReminders = Array.isArray(item.reminders) ? item.reminders : [];
+
+    // Prevent duplicate accidental submissions (matching requestId or identical sender/note within 15s)
+    const nowMs = Date.now();
+    const isDuplicate = existingReminders.some(r => {
+      if (requestId && r.requestId && r.requestId === requestId) return true;
+      if (String(r.sender || '').toLowerCase() !== senderLower) return false;
+      const sentMs = Date.parse(r.sentAt || '');
+      return Number.isFinite(sentMs) && (nowMs - sentMs) < 15000 && String(r.note || '').trim() === note;
+    });
+    if (isDuplicate) {
+      throw httpError(409, 'A reminder with the same details was just sent for this paper. Please wait a moment before sending another.');
+    }
+
+    const authorRecipient = mailer.resolveAuthorRecipient(item);
+    const notifRecipients = new Set();
+    if (item.authorUsername) notifRecipients.add(String(item.authorUsername).trim().toLowerCase());
+    if (authorRecipient?.email) {
+      notifRecipients.add(authorRecipient.email);
+      const matchedUser = users.findUser(authorRecipient.email);
+      if (matchedUser?.username) notifRecipients.add(String(matchedUser.username).trim().toLowerCase());
+    }
+    if (item.contact?.email) notifRecipients.add(String(item.contact.email).trim().toLowerCase());
+
+    if (!authorRecipient && notifRecipients.size === 0) {
+      throw httpError(400, 'No corresponding author contact is available for this submission.');
+    }
+
+    const isReviewer = req.user.role === 'reviewer';
+    const senderLabel = isReviewer
+      ? 'Assigned Peer Reviewer'
+      : req.user.role === 'track_chair'
+        ? `Track Chair (${req.user.name || req.user.username})`
+        : `Conference Admin (${req.user.name || req.user.username})`;
+
+    let safeNoteForAuthor = note;
+    if (isReviewer && note) {
+      const senderTokens = [req.user.username, req.user.name, req.user.email].filter(Boolean);
+      for (const tok of senderTokens) {
+        const cleanTok = String(tok).trim();
+        if (cleanTok.length >= 3) {
+          const escaped = cleanTok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          safeNoteForAuthor = safeNoteForAuthor.replace(new RegExp(`(?<![A-Za-z0-9_])${escaped}(?![A-Za-z0-9_])`, 'gi'), 'a peer reviewer');
+        }
+      }
+    }
+
+    const notifTitle = isReviewer
+      ? `Reminder from Peer Reviewer: ${item.id}`
+      : `Reminder from ${req.user.role === 'track_chair' ? 'Track Chair' : 'Committee'}: ${item.id}`;
+    const notifMessage = isReviewer
+      ? `An assigned peer reviewer sent a reminder regarding "${item.title}"${safeNoteForAuthor ? `: ${safeNoteForAuthor}` : '. Please check your Author Dashboard / Tracker.'}`
+      : `${senderLabel} sent a reminder regarding "${item.title}"${note ? `: ${note}` : '. Please check your Author Dashboard / Tracker.'}`;
+
+    let notificationSent = false;
+    for (const target of notifRecipients) {
+      const createdNotif = createNotification({
+        recipient: target,
+        title: notifTitle,
+        message: notifMessage,
+        link: '/dashboard',
+        type: 'action'
+      });
+      if (createdNotif) notificationSent = true;
+    }
+
+    const emailResult = await mailer.notifyAuthorReminder({
+      submission: item,
+      sender: req.user,
+      note
+    });
+    const emailSent = Boolean(emailResult?.ok && !emailResult?.skipped);
+    const emailStatus = emailResult?.ok
+      ? (emailResult?.skipped ? `skipped:${emailResult.reason}` : 'sent')
+      : `failed:${emailResult?.error || 'unknown'}`;
+
+    const sentAtIso = now();
+    const reminderRecord = {
+      id: `rem_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+      paperId: item.id,
+      submissionId: item.id,
+      sender: req.user.username,
+      senderName: req.user.name || req.user.username,
+      senderRole: req.user.role,
+      recipient: authorRecipient?.email || item.contact?.email || item.authorUsername || '',
+      recipientName: authorRecipient?.name || item.contact?.name || '',
+      recipientUsername: item.authorUsername || '',
+      note,
+      sentAt: sentAtIso,
+      emailSent,
+      emailStatus,
+      notificationSent,
+      ...(requestId ? { requestId } : {})
+    };
+
+    const updated = store.update(item.id, s => {
+      if (!Array.isArray(s.reminders)) s.reminders = [];
+      s.reminders.push(reminderRecord);
+      s.history.push({
+        at: sentAtIso,
+        text: isReviewer
+          ? 'Reminder sent to corresponding author by a peer reviewer.'
+          : `Reminder sent to corresponding author by ${senderLabel}.`,
+        note: isReviewer ? safeNoteForAuthor : note
+      });
+    });
+
+    logActivity({
+      actor: req.user,
+      action: 'send_author_reminder',
+      targetType: 'submission',
+      targetId: item.id,
+      details: `${req.user.role} ${req.user.username} sent reminder for ${item.id}${note ? ` (with note)` : ' (no note)'}`
+    });
+
+    if (isReviewer) {
+      const { recipient, recipientName, recipientUsername, ...safeReminder } = reminderRecord;
+      const revMsg = emailSent
+        ? 'Reminder notification and email delivered to the corresponding author.'
+        : emailStatus === 'skipped:smtp_not_configured'
+          ? 'Portal reminder delivered to author, but email was skipped because SMTP/Gmail is not configured in Admin Settings.'
+          : emailStatus === 'skipped:smtp_disabled'
+            ? 'Portal reminder delivered to author, but email sending is currently disabled in Admin Settings.'
+            : `Portal reminder delivered to author, but email delivery could not complete (${emailStatus}).`;
+      return res.status(201).json({
+        ok: true,
+        message: revMsg,
+        emailSent,
+        emailStatus,
+        reminder: {
+          ...safeReminder,
+          recipientMasked: 'Corresponding Author (Double-Blind)'
+        },
+        view: reviewerView(updated, req.user.username)
+      });
+    }
+
+    const recipientLabel = reminderRecord.recipientName
+      ? `${reminderRecord.recipientName} (${reminderRecord.recipient})`
+      : reminderRecord.recipient;
+    const staffMsg = emailSent
+      ? `Reminder notification and email delivered to ${recipientLabel}.`
+      : emailStatus === 'skipped:smtp_not_configured'
+        ? `Portal reminder sent to ${recipientLabel}, but email was NOT sent because SMTP / Gmail is not configured in Admin → Settings.`
+        : emailStatus === 'skipped:smtp_disabled'
+          ? `Portal reminder sent to ${recipientLabel}, but email sending is disabled in Admin → Settings.`
+          : `Portal reminder sent to ${recipientLabel}, but email delivery failed (${emailStatus}).`;
+
+    res.status(201).json({
+      ok: true,
+      message: staffMsg,
+      emailSent,
+      emailStatus,
+      reminder: reminderRecord,
+      submission: req.user.role === 'admin' ? adminView(updated) : trackChairView(updated)
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Assign Reviewers endpoint (Admin & Track Chair)
 router.post('/submissions/:id/reviewers', requireStaff('admin', 'track_chair'), (req, res) => {
   const item = load(req);
@@ -1777,6 +2170,12 @@ router.post('/submissions/:id/reviewers', requireStaff('admin', 'track_chair'), 
     }
     if (isTestReviewerAccount(rev) || isTestReviewerAccount(revUser.username)) {
       throw httpError(400, 'Cannot assign test accounts.');
+    }
+    if (req.user.role === 'track_chair') {
+      const chairTracks = getUserTracks(req.user);
+      if (!userMatchesAnyTrack(revUser, chairTracks) || !userMatchesAnyTrack(revUser, [item.theme])) {
+        throw httpError(403, `Reviewer ${revUser.name || revUser.username} is outside your assigned track and cannot be assigned.`);
+      }
     }
     if (checkReviewerConflictOfInterest(item, revUser)) {
       throw httpError(409, 'Conflict of interest: Cannot assign submission author or co-author as reviewer.');

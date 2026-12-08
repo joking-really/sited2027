@@ -404,11 +404,12 @@ describe('Tier 1: Editorial Review & Decision Gate', () => {
     assertStatus(r1Decision, 200);
     assert.equal(r1Decision.body.status, 'minor_revision');
 
-    // Unapproved review in minor_revision must block decision
-    await chairAiClient.post(`/api/staff/submissions/${subId}/assign-reviewer`, {
+    // Unapproved review in minor_revision must block decision (Admin assigns cross-track reviewer2)
+    const r2Asg = await adminClient.post(`/api/staff/submissions/${subId}/assign-reviewer`, {
       reviewerUsername: 'reviewer2',
       workType: 'formal_review'
     });
+    assertStatus(r2Asg, 200);
     await reviewer2Client.post(`/api/staff/submissions/${subId}/reviews`, {
       scores: { originality: 3, quality: 3, clarity: 3, relevance: 3, significance: 3 },
       recommendation: 'Reject',
