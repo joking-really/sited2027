@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @head -->
+<title>Track Your Paper · SITED 2027</title>
+<meta name="description" content="Check the status of your SITED 2027 submission and upload your full paper or camera-ready files.">
+<script src="/tracker.js" defer></script>
+</head>
+<body data-page="tracker">
+<!-- @header -->
+
+<main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="crumbs"><a href="/">Home</a> / Track a paper</p>
+      <h1>Track your paper</h1>
+      <p>Check status, read reviews and upload files.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <form class="card track-form" id="trackForm">
+        <div class="field">
+          <label for="trackId">Submission ID</label>
+          <input type="text" id="trackId" name="id" required placeholder="SITED27-0001" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="trackEmail">Corresponding author's email</label>
+          <input type="email" id="trackEmail" name="email" required autocomplete="email">
+        </div>
+        <button class="btn btn--primary" type="submit" id="trackBtn">Show my paper</button>
+      </form>
+      <p class="hint" style="margin:.8rem 0 0">Lost your ID? <a href="/contact">Contact us</a>.</p>
+
+      <div id="trackNotice" class="notice notice--bad" role="alert" hidden style="margin-top:1.5rem"></div>
+      <div id="result" class="stack" style="margin-top:2rem" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<!-- @footer -->
+</body>
+</html>

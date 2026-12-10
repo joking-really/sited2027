@@ -1,0 +1,71 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "public/index.html"
+        ],
+        "createdAt": "2026-10-18T21:48:46.970Z",
+        "reason": "Claude verified: style.css is injected by server.js via the @head partial, so the static scan sees unstyled 16px text; live URL scan of the rendered page reports no flat-type-hierarchy"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "public/guidelines.html"
+        ],
+        "createdAt": "2026-10-18T21:48:47.211Z",
+        "reason": "Claude verified: style.css is injected by server.js via the @head partial, so the static scan sees unstyled 16px text; live URL scan of the rendered page reports no flat-type-hierarchy"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "public/dates-fees.html"
+        ],
+        "createdAt": "2026-10-18T21:48:47.451Z",
+        "reason": "Claude verified: style.css is injected by server.js via the @head partial, so the static scan sees unstyled 16px text; live URL scan of the rendered page reports no flat-type-hierarchy"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "public/venue.html"
+        ],
+        "createdAt": "2026-10-18T21:48:47.695Z",
+        "reason": "Claude verified: style.css is injected by server.js via the @head partial, so the static scan sees unstyled 16px text; live URL scan of the rendered page reports no flat-type-hierarchy"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "public/contact.html"
+        ],
+        "createdAt": "2026-10-18T21:48:47.953Z",
+        "reason": "Claude verified: style.css is injected by server.js via the @head partial, so the static scan sees unstyled 16px text; live URL scan of the rendered page reports no flat-type-hierarchy"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "public/submit.html"
+        ],
+        "createdAt": "2026-10-18T21:48:48.225Z",
+        "reason": "Claude verified: style.css is injected by server.js via the @head partial, so the static scan sees unstyled 16px text; live URL scan of the rendered page reports no flat-type-hierarchy"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "public/dashboard.html"
+        ],
+        "createdAt": "2026-10-18T21:48:48.468Z",
+        "reason": "Claude verified: style.css is injected by server.js via the @head partial, so the static scan sees unstyled 16px text; live URL scan of the rendered page reports no flat-type-hierarchy"
+      }
+    ]
+  }
+}

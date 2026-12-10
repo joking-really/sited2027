@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <!-- @head -->
+  <title>Track %%NO%%: %%TITLE%% · SITED 2027</title>
+  <meta name="description" content="%%SUMMARY%%">
+</head>
+
+<body data-page="track">
+  <!-- @header -->
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="crumbs"><a href="/">Home</a> / <a href="/#themes">Conference Tracks</a> / <span>Track %%NO%%</span>
+        </p>
+        <div class="track-hero-meta">
+          <span class="track-hero__badge">Track %%NO%%</span>
+          <span class="track-chair-pill">Track Chair: <strong>%%CHAIR%%</strong></span>
+        </div>
+        <h1>%%TITLE%%</h1>
+        <p class="lede">%%SUMMARY%%</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap track-layout">
+        <article class="track-body">
+          <h2>About this track</h2>
+          <p class="lede">%%OVERVIEW%%</p>
+
+          <h2>Scope &amp; Topics of Interest</h2>
+          <p class="muted">Submissions are invited on relevant themes including, but not limited to:</p>
+          <ul class="tick-list topic-columns">%%TOPICS%%</ul>
+
+          <div class="form-actions" style="margin-top: 2.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+            <a class="btn btn--primary" href="/submit?theme=%%THEME_PARAM%%">
+              <span>Submit an Abstract to Track %%NO%%</span>
+              <svg class="icon icon--move">
+                <use href="#i-arrow" />
+              </svg>
+            </a>
+            <a class="btn btn--ghost" href="/guidelines">Author Guidelines</a>
+            <a class="btn btn--ghost" href="/guidelines#templates">Download Templates</a>
+          </div>
+        </article>
+
+        <aside class="card track-card">
+          <div class="track-card__thumb">
+            <img class="track-card__img" src="%%IMAGE%%" alt="Track %%NO%%: %%TITLE%%">
+          </div>
+          <dl class="track-facts">
+            <div>
+              <dt>Track Designation</dt>
+              <dd>Track %%NO%%</dd>
+            </div>
+            <div>
+              <dt>Track Chair</dt>
+              <dd>%%CHAIR%%</dd>
+            </div>
+            <div>
+              <dt>Institution</dt>
+              <dd>PTUT, Lahore</dd>
+            </div>
+            <div>
+              <dt>Abstract Deadline</dt>
+              <dd>%%DATE_ABSTRACT_DEADLINE%%</dd>
+            </div>
+            <div>
+              <dt>Full Paper Deadline</dt>
+              <dd>%%DATE_FULL_PAPER_DEADLINE%% &middot; 6 pages</dd>
+            </div>
+            <div>
+              <dt>Review Process</dt>
+              <dd>Double-blind (2 independent reviewers)</dd>
+            </div>
+            <div>
+              <dt>Conference Dates</dt>
+              <dd>%%DATE_CONFERENCE_RANGE%%</dd>
+            </div>
+            <div>
+              <dt>Venue</dt>
+              <dd>PTUT Campus, Lahore</dd>
+            </div>
+          </dl>
+          <div style="padding: 0 1.4rem 1.4rem;">
+            <a class="btn btn--primary" style="width: 100%; justify-content: center;"
+              href="/submit?theme=%%THEME_PARAM%%">
+              <span>Submit to Track %%NO%%</span>
+              <svg class="icon icon--move">
+                <use href="#i-arrow" />
+              </svg>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section section--alt">
+      <div class="wrap">
+        <div class="section__head">
+          <h2>Explore other tracks</h2>
+          <p>Browse through the other academic and technology tracks of SITED 2027.</p>
+        </div>
+        <div class="track-links">
+          %%OTHERS%%
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- @footer -->
+  <script>
+    // Ensure track hero heading never displays duplicate number prefixes
+    const heroH1 = document.querySelector('.page-hero h1');
+    if (heroH1) {
+      heroH1.textContent = heroH1.textContent.replace(/^track\s*\d+[\.\:\-]?\s*/i, '').replace(/^\d+[\.\:\-]?\s*/, '').trim();
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,32 @@
+{
+  "name": "sited2027-portal",
+  "version": "1.0.0",
+  "description": "Website and paper-handling portal for SITED 2027, the International Conference on Science, Innovation, Technology, Engineering and Development (PTUT, Lahore)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "keywords": [
+    "sited2027",
+    "ptut",
+    "conference",
+    "express",
+    "multer"
+  ],
+  "author": "Arslan Tahir",
+  "license": "ISC",
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "express": "^5.1.0",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.6.1",
+    "pdf-parse": "^2.4.5"
+  }
+}

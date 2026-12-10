@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- @head -->
+<title>Conference Portal · Sign In &amp; Author Registration · SITED 2027</title>
+<meta name="robots" content="noindex">
+<script src="/login.js" defer></script>
+</head>
+<body data-page="login">
+<!-- @header -->
+
+<main id="main" class="login-shell">
+  <div class="auth-container">
+    <div class="auth-header">
+      <span class="auth-eyebrow">Punjab Tianjin University of Technology (PTUT), Lahore</span>
+      <h1>SITED 2027 Conference Portal</h1>
+      <p class="muted">Role-Based Access for Authors, Track Chairs, Reviewers &amp; Administrators</p>
+    </div>
+
+    <div class="card auth-card">
+      <div class="auth-tabs" role="tablist" aria-label="Portal access tabs">
+        <button class="auth-tab is-active" id="tabSignIn" data-tab="signin" type="button" role="tab" aria-selected="true" aria-controls="panelSignIn">
+          <svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>
+          <span>Sign In</span>
+        </button>
+        <button class="auth-tab" id="tabSignup" data-tab="signup" type="button" role="tab" aria-selected="false" aria-controls="panelSignup">
+          <svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>
+          <span>Sign Up / Register</span>
+        </button>
+      </div>
+
+      <!-- 1. Unified Sign In -->
+      <div class="auth-panel" id="panelSignIn" role="tabpanel" aria-labelledby="tabSignIn">
+        <div class="auth-panel__head">
+          <h2 id="signInHeading">Sign In to Conference Portal</h2>
+          <p class="muted" id="signInSubtitle">Enter your email address or username and password to access your conference workspace.</p>
+        </div>
+
+        <div id="loginNotice" class="notice notice--bad" role="alert" hidden></div>
+        
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="username">Username or Email Address <span class="req">*</span></label>
+            <input type="text" id="username" name="username" required autocomplete="username" spellcheck="false" placeholder="Enter your username or email">
+          </div>
+
+          <div class="field">
+            <div class="field-label-row" style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="password">Password <span class="req">*</span></label>
+              <button type="button" id="btnForgotPassword" class="btn-link small" style="background:none;border:none;color:var(--blue);cursor:pointer;text-decoration:underline;">Forgot password?</button>
+            </div>
+            <div style="position:relative;display:flex;align-items:center;">
+              <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="Enter your password" style="width:100%;padding-right:2.8rem;">
+              <button type="button" id="togglePasswordBtn" class="password-toggle-btn" aria-label="Toggle password visibility" style="position:absolute;right:0.6rem;background:none;border:none;cursor:pointer;color:var(--muted);padding:0.3rem;">
+                <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-actions" style="margin-top:1.5rem">
+            <button class="btn btn--primary btn--full" type="submit" id="loginBtn">
+              <span id="loginBtnText">Sign In</span>
+              <svg class="icon icon--move"><use href="#i-arrow"/></svg>
+            </button>
+          </div>
+        </form>
+
+        <div class="auth-card__footer" id="signInFooter" style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line);">
+          <p class="small muted" style="margin:0;">
+            Don't have an account yet? <button type="button" class="btn-link" data-switch="signup" style="background:none;border:none;color:var(--blue);font-weight:600;cursor:pointer;text-decoration:underline;">Create an Account (Author, Reviewer, Track Chair)</button>
+          </p>
+        </div>
+      </div>
+
+      <!-- 2. Multi-Role Sign Up (3 Public Roles: Author, Reviewer, Track Chair) -->
+      <div class="auth-panel" id="panelSignup" role="tabpanel" aria-labelledby="tabSignup" hidden>
+        <div class="auth-panel__head">
+          <h2>Create Your Conference Account</h2>
+          <p class="muted">Author Registration &amp; Role-Based Access for Authors, Reviewers, and Track Chairs.</p>
+        </div>
+        <div id="signupNotice" class="notice notice--bad" role="alert" hidden></div>
+        <form id="signupForm" novalidate>
+          <!-- Role selector for signup (3 public roles) -->
+          <div class="field">
+            <label style="font-weight:600;margin-bottom:0.5rem;display:block;">Select Your Account Role <span class="req">*</span></label>
+            <div class="role-selector-grid" id="signupRoleGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1rem;">
+              <button type="button" class="role-chip is-active signup-role-chip" data-role="author" style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;border:2px solid var(--blue);background:rgba(26,86,168,0.06);border-radius:10px;cursor:pointer;font-weight:600;font-size:0.95rem;color:var(--base);transition:all 0.2s ease;">
+                <span style="font-size:1.25rem;">✍️</span>
+                <span>Author</span>
+              </button>
+              <button type="button" class="role-chip signup-role-chip" data-role="reviewer" style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;border:2px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;font-weight:600;font-size:0.95rem;color:var(--text);transition:all 0.2s ease;">
+                <span style="font-size:1.25rem;">🔬</span>
+                <span>Reviewer</span>
+              </button>
+              <button type="button" class="role-chip signup-role-chip" data-role="track_chair" style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;border:2px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;font-weight:600;font-size:0.95rem;color:var(--text);transition:all 0.2s ease;">
+                <span style="font-size:1.25rem;">🏛️</span>
+                <span>Track Chair</span>
+              </button>
+            </div>
+            <input type="hidden" id="signupRole" name="role" value="author">
+          </div>
+
+          <div class="field">
+            <label for="signupName">Full Name <span class="req">*</span></label>
+            <input type="text" id="signupName" name="name" required placeholder="e.g. Dr. Bilal Ahmed">
+          </div>
+          <div class="field">
+            <label for="signupEmail">Email Address <span class="req">*</span></label>
+            <input type="email" id="signupEmail" name="email" required autocomplete="email" placeholder="user@university.edu.pk">
+            <p class="hint">Institutional or official email is recommended.</p>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="signupAffiliation">University / Organization <span class="req">*</span></label>
+              <input type="text" id="signupAffiliation" name="affiliation" required placeholder="e.g. PTUT Lahore">
+            </div>
+            <div class="field">
+              <label for="signupCountry">Country <span class="req">*</span></label>
+              <input type="text" id="signupCountry" name="country" required value="Pakistan">
+            </div>
+          </div>
+          <div class="field" id="signupTrackWrap" hidden>
+            <label for="signupTrack">Assigned Track / Field <span class="req">*</span></label>
+            <select id="signupTrack" name="track">
+              <option value="">-- Select Relevant Conference Track --</option>
+              <option value="1. Artificial Intelligence, Computing &amp; Digital Technologies">1. Artificial Intelligence, Computing &amp; Digital Technologies</option>
+              <option value="2. Electrical, Electronics, Automation &amp; Smart Technologies">2. Electrical, Electronics, Automation &amp; Smart Technologies</option>
+              <option value="3. Mechanical, Manufacturing &amp; Industrial Technologies">3. Mechanical, Manufacturing &amp; Industrial Technologies</option>
+              <option value="4. Automotive, Mobility &amp; Transportation Technologies">4. Automotive, Mobility &amp; Transportation Technologies</option>
+              <option value="5. Civil Engineering, Construction &amp; Infrastructure Technologies">5. Civil Engineering, Construction &amp; Infrastructure Technologies</option>
+              <option value="6. Architecture, Built Environment &amp; Sustainable Design">6. Architecture, Built Environment &amp; Sustainable Design</option>
+              <option value="7. Energy, Environment &amp; Sustainable Development">7. Energy, Environment &amp; Sustainable Development</option>
+              <option value="8. Fashion Design &amp; Textile Technology">8. Fashion Design &amp; Textile Technology</option>
+              <option value="9. Business, Management, Entrepreneurship &amp; Innovation">9. Business, Management, Entrepreneurship &amp; Innovation</option>
+              <option value="10. Mathematics &amp; Applied Sciences">10. Mathematics &amp; Applied Sciences</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="signupPassword">Password <span class="req">*</span></label>
+              <input type="password" id="signupPassword" name="password" required minlength="6" placeholder="Min. 6 characters">
+            </div>
+            <div class="field">
+              <label for="signupConfirmPassword">Confirm Password <span class="req">*</span></label>
+              <input type="password" id="signupConfirmPassword" name="confirmPassword" required minlength="6" placeholder="Re-enter password">
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:1.5rem">
+            <button class="btn btn--warm btn--full" type="submit" id="signupBtn">
+              <span id="signupBtnText">Create Author Account</span>
+              <svg class="icon icon--move"><use href="#i-arrow"/></svg>
+            </button>
+          </div>
+        </form>
+        <div class="auth-card__footer" style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line);">
+          <p class="small muted" style="margin:0;">Already have an account? <button type="button" class="btn-link" data-switch="signin" style="background:none;border:none;color:var(--blue);font-weight:600;cursor:pointer;text-decoration:underline;">Sign In</button></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Forgot Password Dialog -->
+<dialog class="modal" id="forgotModal" style="max-width:28rem;padding:2rem;border-radius:12px;border:none;box-shadow:0 12px 36px rgba(0,0,0,0.25);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h3 style="margin:0;">Reset Your Password</h3>
+    <button type="button" id="closeForgotModal" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--muted);">&times;</button>
+  </div>
+  <p class="muted small" style="margin-bottom:1.25rem;">Enter your registered email address to receive password reset instructions.</p>
+  <div id="forgotNotice" class="notice notice--ok" hidden style="margin-bottom:1rem;"></div>
+  
+  <form id="forgotForm">
+    <div class="field">
+      <label for="forgotEmail">Email Address</label>
+      <input type="email" id="forgotEmail" required placeholder="your.email@university.edu.pk">
+    </div>
+    <div class="form-actions" style="margin-top:1.25rem;">
+      <button class="btn btn--primary btn--full" type="submit" id="btnSubmitForgot">Send Reset Request</button>
+    </div>
+  </form>
+
+  <div id="resetSection" hidden style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line);">
+    <h4>Enter Reset Token</h4>
+    <form id="resetTokenForm">
+      <div class="field">
+        <label for="resetToken">Reset Token</label>
+        <input type="text" id="resetToken" required placeholder="Paste token here">
+      </div>
+      <div class="field">
+        <label for="newResetPassword">New Password (min 6 characters)</label>
+        <input type="password" id="newResetPassword" required minlength="6" placeholder="Enter new password">
+      </div>
+      <div class="form-actions" style="margin-top:1rem;">
+        <button class="btn btn--warm btn--full" type="submit" id="btnSubmitNewPassword">Set New Password</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- @footer -->
+</body>
+</html>

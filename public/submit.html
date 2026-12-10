@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <!-- @head -->
+  <title>Submit an Abstract · %%CONFERENCE_NAME%%</title>
+  <meta name="description" content="Submit your abstract to %%CONFERENCE_NAME%%. Deadline %%DATE_ABSTRACT_DEADLINE%%.">
+  <script src="/submit.js" defer></script>
+</head>
+
+<body data-page="submit">
+  <!-- @header -->
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="crumbs"><a href="/">Home</a> / Submit abstract</p>
+        <h1>Submit your abstract</h1>
+        <p>Stage 1 of 3. Deadline: %%DATE_ABSTRACT_DEADLINE%%.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="success-card card" id="success" hidden tabindex="-1">
+          <div class="success-card__icon"><svg class="icon">
+              <use href="#i-check" />
+            </svg></div>
+          <h2 id="successTitle">Thank you, your abstract is in.</h2>
+          <p class="muted">Your Submission ID is</p>
+          <div class="big-id"><span id="successId"></span><button class="btn btn--ghost btn--sm" type="button"
+              id="copyId">Copy</button></div>
+          <p>Track your paper with this ID and <strong id="successEmail"></strong>. Decisions by <strong>%%DATE_ABSTRACT_DECISIONS%%</strong>.</p>
+          <div class="form-actions" style="justify-content:center">
+            <a class="btn btn--primary" id="trackLink" href="/tracker">Track my paper</a>
+            <a class="btn btn--ghost" href="/submit">Submit another abstract</a>
+          </div>
+        </div>
+
+        <div class="form-layout" id="formLayout">
+          <form id="abstractForm" novalidate>
+            <div id="authorSessionBanner" class="notice notice--ok" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;" hidden></div>
+            <div id="formNotice" class="notice notice--bad" role="alert" hidden style="margin-bottom:1.25rem"></div>
+
+            <fieldset class="form-section">
+              <legend><span>1</span>About the paper</legend>
+              <div class="field">
+                <label for="title">Title <span class="req">*</span></label>
+                <input type="text" id="title" name="title" required maxlength="300" autocomplete="off">
+                <p class="hint">Up to 20 words.</p>
+                <span class="counter" data-count="title" data-min="1" data-max="20" data-unit="words"></span>
+                <span class="field-error" id="err-title" aria-live="polite"></span>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="theme">Conference theme <span class="req">*</span></label>
+                  <select id="theme" name="theme" required>
+                    <option value="">Choose the closest theme</option>
+                    <option value="1. Artificial Intelligence, Computing &amp; Digital Technologies">1. Artificial
+                      Intelligence, Computing &amp; Digital Technologies</option>
+                    <option value="2. Electrical, Electronics, Automation &amp; Smart Technologies">2. Electrical,
+                      Electronics, Automation &amp; Smart Technologies</option>
+                    <option value="3. Mechanical, Manufacturing &amp; Industrial Technologies">3. Mechanical,
+                      Manufacturing &amp; Industrial Technologies</option>
+                    <option value="4. Automotive, Mobility &amp; Transportation Technologies">4. Automotive, Mobility
+                      &amp; Transportation Technologies</option>
+                    <option value="5. Civil Engineering, Construction &amp; Infrastructure Technologies">5. Civil
+                      Engineering, Construction &amp; Infrastructure Technologies</option>
+                    <option value="6. Architecture, Built Environment &amp; Sustainable Design">6. Architecture, Built
+                      Environment &amp; Sustainable Design</option>
+                    <option value="7. Energy, Environment &amp; Sustainable Development">7. Energy, Environment &amp;
+                      Sustainable Development</option>
+                    <option value="8. Fashion Design &amp; Textile Technology">8. Fashion Design &amp; Textile
+                      Technology</option>
+                    <option value="9. Business, Management, Entrepreneurship &amp; Innovation">9. Business, Management,
+                      Entrepreneurship &amp; Innovation</option>
+                    <option value="10. Mathematics &amp; Applied Sciences">10. Mathematics &amp; Applied Sciences
+                    </option>
+                  </select>
+                  <span class="field-error" id="err-theme" aria-live="polite"></span>
+                </div>
+                <div class="field">
+                  <label for="paperType">Type of paper <span class="req">*</span></label>
+                  <select id="paperType" name="paperType" required>
+                    <option value="Review">Review</option>
+                    <option value="Original Research">Original Research</option>
+                  </select>
+                  <span class="field-error" id="err-paperType" aria-live="polite"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="abstract">Abstract <span class="req">*</span></label>
+                <textarea id="abstract" name="abstract" rows="10" required maxlength="4000"></textarea>
+                <p class="hint">One paragraph. No references, figures or tables.</p>
+                <span class="counter" data-count="abstract" data-min="200" data-max="300" data-unit="words"></span>
+                <span class="field-error" id="err-abstract" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="keywords">Keywords <span class="req">*</span></label>
+                <input type="text" id="keywords" name="keywords" required maxlength="500" placeholder="">
+                <p class="hint">Separate with semicolons.</p>
+                <span class="counter" data-count="keywords" data-min="4" data-max="6" data-unit="keywords"></span>
+                <span class="field-error" id="err-keywords" aria-live="polite"></span>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span>2</span>Authors</legend>
+              <div class="field">
+                <label for="authors">All authors and affiliations <span class="req">*</span></label>
+                <textarea id="authors" name="authors" rows="4" required maxlength="2000"
+                  placeholder="First Author, Department, University, City, Country&#10;Second Author, Department, University, City, Country"></textarea>
+                <p class="hint">One per line, in paper order.</p>
+                <span class="field-error" id="err-authors" aria-live="polite"></span>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <span class="label" id="regionLabel">Location <span class="req">*</span></span>
+                  <div class="choice-group" role="radiogroup" aria-labelledby="regionLabel">
+                    <label class="choice"><input type="radio" name="region" value="local" checked> Pakistan</label>
+                    <label class="choice"><input type="radio" name="region" value="international"> Outside
+                      Pakistan</label>
+                  </div>
+                </div>
+                <div class="field">
+                  <span class="label" id="studentLabel">Student paper <span class="req">*</span></span>
+                  <div class="choice-group" role="radiogroup" aria-labelledby="studentLabel">
+                    <label class="choice"><input type="radio" name="student" value="no" checked> No</label>
+                    <label class="choice"><input type="radio" name="student" value="yes"> Yes</label>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="country">Country <span class="req">*</span></label>
+                <input type="text" id="country" name="country" required maxlength="80" value="Pakistan"
+                  autocomplete="country-name">
+                <span class="field-error" id="err-country" aria-live="polite"></span>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span>3</span>Contact</legend>
+              <div class="form-row">
+                <div class="field">
+                  <label for="contactName">Corresponding author <span class="req">*</span></label>
+                  <input type="text" id="contactName" name="contactName" required maxlength="120" autocomplete="name">
+                  <span class="field-error" id="err-contactName" aria-live="polite"></span>
+                </div>
+                <div class="field">
+                  <label for="contactEmail">Email <span class="req">*</span></label>
+                  <input type="email" id="contactEmail" name="contactEmail" required maxlength="254"
+                    autocomplete="email">
+                  <span class="field-error" id="err-contactEmail" aria-live="polite"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="contactPhone">Mobile number</label>
+                <input type="tel" id="contactPhone" name="contactPhone" maxlength="40" autocomplete="tel"
+                  placeholder="+92 3xx xxxxxxx">
+              </div>
+              <label class="check"><input type="checkbox" id="presenterDifferent" name="presenterDifferent" value="yes">
+                Presenting author is someone else</label>
+              <div id="presenterFields" hidden>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="presenterName">Presenting author</label>
+                    <input type="text" id="presenterName" name="presenterName" maxlength="120">
+                    <span class="field-error" id="err-presenterName" aria-live="polite"></span>
+                  </div>
+                  <div class="field">
+                    <label for="presenterEmail">Presenter email</label>
+                    <input type="email" id="presenterEmail" name="presenterEmail" maxlength="254">
+                    <span class="field-error" id="err-presenterEmail" aria-live="polite"></span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="presenterPhone">Presenter mobile</label>
+                  <input type="tel" id="presenterPhone" name="presenterPhone" maxlength="40">
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span>4</span>Presentation</legend>
+              <div class="form-row">
+                <div class="field">
+                  <span class="label" id="formatLabel">Format</span>
+                  <div class="choice-group" role="radiogroup" aria-labelledby="formatLabel">
+                    <label class="choice"><input type="radio" name="format" value="Oral" checked> Oral</label>
+                    <label class="choice"><input type="radio" name="format" value="Poster"> Poster</label>
+                  </div>
+                </div>
+                <div class="field">
+                  <span class="label" id="modeLabel">Attendance</span>
+                  <div class="choice-group" role="radiogroup" aria-labelledby="modeLabel">
+                    <label class="choice"><input type="radio" name="mode" value="In person" checked> In person</label>
+                    <label class="choice"><input type="radio" name="mode" value="Online"> Online</label>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span>5</span>Initial Paper / Abstract File</legend>
+              <div class="field">
+                <label for="abstractFile">Initial Paper or Abstract (.pdf or .docx) <span class="req">*</span></label>
+                <div class="file-input">
+                  <input type="file" id="abstractFile" name="abstractFile"
+                    accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    required>
+                  <p class="hint">Max <span data-max-mb>10</span> MB. Accepted formats: PDF (.pdf) or Word (.docx).
+                    Name: <span class="naming" id="fileName">Theme_Surname_InitialPaper.pdf</span></p>
+                </div>
+                <span class="field-error" id="err-abstractFile" aria-live="polite"></span>
+                <p class="hint"><a href="/downloads/SITED2027_Abstract_Template.docx" download>Download official
+                    template</a></p>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend><span>6</span>Declarations</legend>
+              <label class="check"><input type="checkbox" name="originality" value="yes" required> The work is original
+                and not under review elsewhere.</label>
+              <label class="check"><input type="checkbox" name="policies" value="yes" required> I accept the <a
+                  href="/guidelines#ethics" target="_blank">ethics and similarity policy</a> on behalf of all
+                authors.</label>
+              <span class="field-error" id="err-declarations" aria-live="polite"></span>
+            </fieldset>
+
+            <div class="form-actions">
+              <button class="btn btn--primary" type="submit" id="submitBtn">Submit abstract</button>
+              <span class="hint" id="draftNote">Draft saved automatically.</span>
+            </div>
+          </form>
+
+          <aside class="form-aside">
+            <div class="card card--accent">
+              <h3>Requirements</h3>
+              <ul class="small">
+                <li><a href="/downloads/SITED2027_Abstract_Template.docx" download>Official template</a></li>
+                <li>200&ndash;300 words</li>
+                <li>4&ndash;6 keywords</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Registration fee</h3>
+              <p class="fee-tile__amount" id="feeAmount">PKR 5,000</p>
+              <p class="small muted" id="feeLabel">Local author, per paper</p>
+            </div>
+            <div class="card card--flat">
+              <p class="small" style="margin:0"><strong data-countdown="%%ISO_ABSTRACT_DEADLINE%%"
+                  data-what="Abstracts close">Abstracts close %%DATE_ABSTRACT_DEADLINE%%</strong><br><span class="muted">23:59
+                  PKT</span></p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Author Account Required (Sign Up / Login) Modal Popup -->
+  <dialog class="modal submit-auth-modal" id="submitAuthModal" aria-labelledby="modalAuthTitle">
+    <div class="submit-auth-box">
+      <div class="submit-auth-header" style="position:relative;text-align:center;margin-bottom:1.25rem;">
+        <button type="button" class="modal-close" id="closeSubmitAuthModal" aria-label="Close dialog" style="position:absolute;right:-0.5rem;top:-0.5rem;background:var(--tint);border:none;font-size:1.5rem;width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all 0.2s ease;">&times;</button>
+        <div style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.3rem 0.8rem;border-radius:999px;background:rgba(26,86,168,0.08);color:var(--blue);font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.65rem;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7.5" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+          <span>Author Access</span>
+        </div>
+        <h2 id="modalAuthTitle" style="margin:0 0 0.4rem;font-size:1.35rem;color:var(--base);">Author Account Required</h2>
+        <p class="muted small" style="margin:0;line-height:1.45;">To submit and track your paper for %%CONFERENCE_NAME%%, create an author account or sign in below.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist" style="display:grid;grid-template-columns:1fr 1fr;background:var(--tint);border-radius:8px;padding:4px;gap:4px;margin-bottom:1rem;border:1px solid var(--line);">
+        <button class="auth-tab is-active" id="modalTabSignup" type="button" role="tab" aria-selected="true" data-tab="signup" style="padding:0.55rem 0.5rem;font-size:0.85rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:0.4rem;border:none;border-radius:6px;cursor:pointer;background:#fff;color:var(--blue);box-shadow:0 2px 6px rgba(12,35,64,0.08);">
+          <span>Create Author Account</span>
+        </button>
+        <button class="auth-tab" id="modalTabSignin" type="button" role="tab" aria-selected="false" data-tab="signin" style="padding:0.55rem 0.5rem;font-size:0.85rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:0.4rem;border:none;border-radius:6px;cursor:pointer;background:transparent;color:var(--muted);">
+          <span>Sign In (Existing Author)</span>
+        </button>
+      </div>
+
+      <div id="modalAuthNotice" class="notice notice--bad" role="alert" hidden style="margin-bottom:1rem;"></div>
+
+      <!-- Tab 1: Create Author Account (Sign Up) - 4 Core Fields -->
+      <form id="modalSignupForm" novalidate>
+        <div class="field">
+          <label for="modalAuthorName">Full Name <span class="req">*</span></label>
+          <input type="text" id="modalAuthorName" name="name" required placeholder="e.g. Dr. Bilal Ahmed">
+          <span class="field-error" id="err-modalAuthorName" aria-live="polite"></span>
+        </div>
+
+        <div class="field">
+          <label for="modalAuthorEmail">Email Address <span class="req">*</span></label>
+          <input type="email" id="modalAuthorEmail" name="email" required autocomplete="email" placeholder="author@university.edu.pk">
+          <span class="field-error" id="err-modalAuthorEmail" aria-live="polite"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="modalAuthorPassword">Password <span class="req">*</span></label>
+            <input type="password" id="modalAuthorPassword" name="password" required minlength="6" placeholder="Min. 6 characters">
+            <span class="field-error" id="err-modalAuthorPassword" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="modalAuthorConfirmPassword">Confirm Password <span class="req">*</span></label>
+            <input type="password" id="modalAuthorConfirmPassword" name="confirmPassword" required minlength="6" placeholder="Re-enter password">
+            <span class="field-error" id="err-modalAuthorConfirmPassword" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <p class="hint" style="margin-top:0.4rem;">Complete your institution, department, and research profile anytime from Dashboard &rarr; Profile.</p>
+
+        <div class="form-actions" style="margin-top:1rem;">
+          <button class="btn btn--warm btn--full" type="submit" id="btnModalSignup">
+            <span>Create Account &amp; Continue to Submit</span>
+            <svg class="icon icon--move"><use href="#i-arrow"/></svg>
+          </button>
+        </div>
+      </form>
+
+      <!-- Tab 2: Sign In (Existing Author) -->
+      <form id="modalSigninForm" hidden novalidate>
+        <div class="field">
+          <label for="modalSigninUsername">Email Address or Username <span class="req">*</span></label>
+          <input type="text" id="modalSigninUsername" name="username" required autocomplete="username" placeholder="Enter your email or username">
+          <span class="field-error" id="err-modalSigninUsername" aria-live="polite"></span>
+        </div>
+
+        <div class="field">
+          <label for="modalSigninPassword">Password <span class="req">*</span></label>
+          <input type="password" id="modalSigninPassword" name="password" required autocomplete="current-password" placeholder="Enter your password">
+          <span class="field-error" id="err-modalSigninPassword" aria-live="polite"></span>
+        </div>
+
+        <div class="form-actions" style="margin-top:1.1rem;">
+          <button class="btn btn--primary btn--full" type="submit" id="btnModalSignin">
+            <span>Sign In &amp; Continue</span>
+            <svg class="icon icon--move"><use href="#i-arrow"/></svg>
+          </button>
+        </div>
+      </form>
+
+      <div class="submit-auth-footer" style="margin-top:1.1rem;padding-top:0.85rem;border-top:1px solid var(--line);text-align:center;">
+        <p class="small muted" style="margin:0;">
+          Need assistance? Visit <a href="/guidelines" target="_blank">Author Guidelines</a> or contact <a href="mailto:%%CONTACT_EMAIL%%">%%CONTACT_EMAIL%%</a>.
+        </p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- @footer -->
+</body>
+
+</html>

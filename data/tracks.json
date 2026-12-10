@@ -1,0 +1,315 @@
+[
+  {
+    "id": "track-05",
+    "no": "01",
+    "slug": "civil-construction-infrastructure",
+    "aliases": [
+      "civil-engineering-infrastructure",
+      "civil-engineering-construction-infrastructure-technologies"
+    ],
+    "chair": "Prof. Dr. Muhammad Usman Rashid",
+    "chairUsername": "chair_civil",
+    "title": "Civil Engineering, Construction & Infrastructure Technologies",
+    "image": "/images/themes/theme-05-civil-engineering.jpg",
+    "summary": "Addresses structural and geotechnical engineering, transportation infrastructure, water resources, surveying, GIS, and smart, climate-resilient construction.",
+    "overview": "This track focuses on the planning, design, execution, and preservation of civil infrastructure essential for sustainable societal development. We invite researchers and practitioners to submit work on advanced structural design, geotechnical innovations, transportation networks, hydraulic engineering, water resource management, GIS applications, and digital construction methodologies ensuring resilience against natural hazards and climate change.",
+    "topics": [
+      "Civil engineering technology & materials",
+      "Structural health monitoring & retrofitting",
+      "Geotechnical & foundation engineering",
+      "Transportation engineering & highway materials",
+      "Hydrology, water resources & flood management",
+      "Surveying, geodesy, photogrammetry & GIS",
+      "Sustainable construction materials & circular economy",
+      "BIM & digital twin in construction",
+      "Smart cities & resilient infrastructure"
+    ],
+    "active": true,
+    "archived": false,
+    "updatedAt": "2026-11-25T10:22:31.418Z"
+  },
+  {
+    "id": "track-03",
+    "no": "02",
+    "slug": "mechanical-manufacturing-industrial",
+    "aliases": [
+      "mechanical-manufacturing-industrial-technologies"
+    ],
+    "chair": "Prof. Dr. Tipu Sultan",
+    "chairUsername": "",
+    "title": "Mechanical, Manufacturing & Industrial Technologies",
+    "image": "/images/themes/theme-03-mechanical-manufacturing.jpg",
+    "summary": "Focuses on smart and additive manufacturing, industrial automation, mechatronics, advanced materials, and product development driving Industry 4.0 and 5.0.",
+    "overview": "This track covers the comprehensive lifecycle of mechanical and industrial systems—from design and material selection to production, automation, and operational optimization. We invite original papers exploring smart factories, 3D printing/additive manufacturing, mechatronics, robotics, advanced composite materials, and product lifecycle engineering aligned with the global shift toward Industry 4.0 and human-centric Industry 5.0.",
+    "topics": [
+      "Mechanical engineering technology",
+      "Advanced & smart manufacturing processes",
+      "Additive manufacturing (3D printing)",
+      "Industrial automation, robotics & CIM",
+      "Mechatronics & electro-mechanical design",
+      "Advanced materials & characterization",
+      "Product design, CAD/CAM/CAE & optimization",
+      "Industry 4.0, digital manufacturing & Industry 5.0",
+      "Operations research & industrial systems engineering"
+    ],
+    "active": true,
+    "archived": false,
+    "updatedAt": "2026-11-25T10:22:40.724Z"
+  },
+  {
+    "id": "track-01",
+    "no": "03",
+    "slug": "ai-computing-digital-technologies",
+    "aliases": [
+      "ai-secure-cloud-digital-technologies"
+    ],
+    "chair": "Dr. Zaigham Mushtaq",
+    "chairUsername": "chair_ai",
+    "title": "Artificial Intelligence, Computing & Digital Technologies",
+    "image": "/images/themes/theme-01-ai-computing.jpg",
+    "summary": "Explores intelligent, data-driven systems and modern software engineering, from machine learning and generative AI to cybersecurity, cloud/edge computing, IoT, and digital twins.",
+    "overview": "This track brings together cutting-edge research and applied innovations in intelligent, connected, and secure software systems. We welcome scholarly contributions on generative AI, deep learning, statistical data science, scalable cloud and edge infrastructure, full-stack software architectures, the Internet of Things (IoT), and cybersecurity practices safeguarding digital ecosystems. Applied case studies and industry-deployed prototypes are warmly encouraged.",
+    "topics": [
+      "Artificial intelligence & deep learning",
+      "Generative AI and large language models (LLMs)",
+      "Machine learning, data science & analytics",
+      "Cybersecurity, cryptography & threat intelligence",
+      "Cloud, edge & distributed computing",
+      "Internet of Things (IoT) & sensor networks",
+      "Full-stack software engineering & web platforms",
+      "Digital twins, blockchain & distributed ledgers",
+      "Extended reality (XR), AR/VR & immersive tech"
+    ],
+    "active": true,
+    "archived": false,
+    "updatedAt": "2026-11-25T10:22:21.121Z"
+  },
+  {
+    "id": "track-06",
+    "no": "04",
+    "slug": "architecture-built-environment",
+    "aliases": [
+      "architecture-built-environment-sustainable-design"
+    ],
+    "chair": "Dr. Nijah Akram",
+    "chairUsername": "",
+    "title": "Architecture, Built Environment & Sustainable Design",
+    "image": "/images/themes/theme-06-architecture-sustainable.jpg",
+    "summary": "Explores sustainable architectural design, urban planning, heritage preservation, vernacular architecture, and energy-efficient building systems.",
+    "overview": "This track highlights innovative, human-centric design philosophies for spaces, buildings, and urban landscapes. We welcome papers investigating energy-efficient envelope designs, net-zero architectural practices, urban morphology, historical conservation, smart responsive facades, environmental psychology, and sustainable urbanization strategies tailored for emerging economies.",
+    "topics": [
+      "Sustainable architectural design & green buildings",
+      "Urban planning, landscape architecture & smart cities",
+      "Heritage conservation & adaptive reuse",
+      "Vernacular architecture & indigenous materials",
+      "Building energy modeling & passive design strategies",
+      "Computational design, parametric modeling & BIM",
+      "Indoor environmental quality (IEQ) & human comfort",
+      "Resilient urban design & disaster recovery"
+    ],
+    "active": true,
+    "archived": false,
+    "updatedAt": "2026-11-25T10:23:03.604Z"
+  },
+  {
+    "id": "track-02",
+    "no": "05",
+    "slug": "electrical-electronics-automation",
+    "aliases": [
+      "electrical-electronics-automation-smart-technologies"
+    ],
+    "chair": "Dr. Hafiz Muhammad Obaid",
+    "chairUsername": "",
+    "title": "Electrical, Electronics, Automation & Smart Technologies",
+    "image": "/images/themes/theme-02-electronics-automation.jpg",
+    "summary": "Covers modern power systems, renewable energy integration, smart grids, control engineering, automation, embedded systems, and industrial robotics.",
+    "overview": "This track focuses on the foundational and emerging technologies that generate, transmit, control, and consume electrical energy, alongside the electronic hardware that powers modern automation. Submissions may address power systems resilience, renewable integration, microgrids, smart metering, advanced control theory, industrial robotics, embedded systems, instrumentation, and precision electronics.",
+    "topics": [
+      "Electrical engineering technology",
+      "Power systems operation & stability",
+      "Renewable energy integration & microgrids",
+      "Smart grid technologies & advanced metering",
+      "Control systems & industrial automation",
+      "Instrumentation & precision measurement",
+      "Embedded systems & VLSI design",
+      "Power electronics & energy conversion",
+      "Robotics & autonomous electromechanical systems"
+    ],
+    "active": true,
+    "archived": false,
+    "updatedAt": "2026-11-25T10:23:14.875Z"
+  },
+  {
+    "id": "track-04",
+    "no": "06",
+    "slug": "automotive-mobility-transportation",
+    "aliases": [
+      "automotive-mobility-transportation-technologies"
+    ],
+    "chair": "Engr. Muhammad Noman",
+    "chairUsername": "",
+    "title": "Automotive, Mobility & Transportation Technologies",
+    "image": "/images/themes/theme-04-automotive-mobility.jpg",
+    "summary": "Examines the future of transport: electric and hybrid vehicles, connected/autonomous driving, battery technology, automotive electronics, and sustainable mobility.",
+    "overview": "This track explores the transformative technologies shaping the movement of passengers and freight. We welcome research on electric vehicles (EVs), hybrid powertrains, battery management systems, intelligent transportation systems (ITS), automotive embedded software, sensor fusion for autonomous vehicles, and sustainable urban mobility policies designed for low-emission transport networks.",
+    "topics": [
+      "Automotive engineering technology",
+      "Electric (EV) & hybrid electric vehicles (HEV)",
+      "Battery management systems & charging infrastructure",
+      "Intelligent & connected vehicles (V2X)",
+      "Automotive electronics & telemetry",
+      "Autonomous vehicle systems & computer vision",
+      "Intelligent transportation systems (ITS)",
+      "Sustainable urban transit & smart mobility"
+    ],
+    "active": true,
+    "archived": false,
+    "updatedAt": "2026-11-25T10:23:22.065Z"
+  },
+  {
+    "id": "track-07",
+    "no": "07",
+    "slug": "energy-environment-sustainable-development",
+    "aliases": [
+      "energy-environment-sustainable"
+    ],
+    "chair": "Dr. Hafiz Abdul Muqeet",
+    "chairUsername": "",
+    "title": "Energy, Environment & Sustainable Development",
+    "image": "/images/themes/theme-07-energy-sustainability.jpg",
+    "summary": "Focuses on renewable energy systems, decarbonization, waste-to-energy, circular economy, environmental monitoring, water treatment, and climate change mitigation.",
+    "overview": "This track addresses global environmental challenges and sustainable resource utilization. We seek scholarly research on clean energy conversion (solar, wind, biomass, hydrogen), industrial decarbonization, wastewater treatment, carbon capture and storage (CCS), solid waste management, environmental policy, and life-cycle sustainability assessments.",
+    "topics": [
+      "Solar, wind, hydro & bioenergy systems",
+      "Hydrogen generation, storage & fuel cells",
+      "Energy storage, batteries & supercapacitors",
+      "Carbon capture, utilization & storage (CCUS)",
+      "Environmental monitoring & pollution control",
+      "Water purification, desalination & wastewater treatment",
+      "Circular economy & industrial ecology",
+      "Climate change adaptation & environmental policies"
+    ],
+    "active": true,
+    "archived": false
+  },
+  {
+    "id": "track-08",
+    "no": "08",
+    "slug": "fashion-textile-technology",
+    "aliases": [
+      "fashion-design-textile-technology"
+    ],
+    "chair": "Engr. M. Junaid Saleem",
+    "chairUsername": "",
+    "title": "Fashion Design & Textile Technology",
+    "image": "/images/themes/theme-08-fashion-textiles.jpg",
+    "summary": "Explores smart textiles, functional fabrics, sustainable garment manufacturing, circular fashion, digital apparel design, and advanced fiber processing.",
+    "overview": "This track examines technological disruption and sustainable practices within the global textile and apparel sectors. Submissions may address smart/electronic textiles, nanotechnology in fiber finishing, waterless dyeing, natural dyes, recycled fibers, 3D virtual fashion prototyping, garment fit optimization, and ethical supply chain dynamics.",
+    "topics": [
+      "Technical & functional textiles",
+      "Smart textiles, wearable electronics & e-textiles",
+      "Sustainable apparel design & circular fashion",
+      "Advanced spinning, weaving & knitting technologies",
+      "Eco-friendly dyeing, printing & finishing techniques",
+      "Digital fashion, 3D prototyping & virtual fitting",
+      "Fiber science & biopolymer composites",
+      "Textile recycling, waste minimization & supply chains"
+    ],
+    "active": true,
+    "archived": false
+  },
+  {
+    "id": "track-09",
+    "no": "09",
+    "slug": "textile-engineering-innovation",
+    "aliases": [
+      "textile-engineering-innovation-industrial-rd",
+      "business-management-innovation"
+    ],
+    "chair": "Dr. Usman Ahmed",
+    "chairUsername": "",
+    "title": "Textile Engineering, Innovation, Industrial R&D",
+    "image": "/images/themes/theme-09-business-innovation.jpg",
+    "summary": "Advances next-generation textile materials, technical and smart e-textiles, sustainable manufacturing, and industrial R&D for high-performance applications.",
+    "overview": "This track focuses on cutting-edge breakthroughs in textile engineering, functional fabrics, and industrial research and development. We invite contributions exploring advanced textile materials, technical and smart e-textiles, textile-based composites, nanotechnology applications, wearable technologies, and sustainable, eco-friendly manufacturing processes that bridge academic innovation with industrial scalability.",
+    "topics": [
+      "Advanced Textile Materials Development",
+      "Technical Textiles and Industrial Applications",
+      "Smart and Intelligent Textiles",
+      "Functional and High-Performance Textiles",
+      "Textile-Based Composite Materials",
+      "Nanotechnology in Textile Engineering",
+      "Wearable Technology and E-Textiles",
+      "Sustainable and Eco-Friendly Textile Materials"
+    ],
+    "active": true,
+    "archived": false
+  },
+  {
+    "id": "track-10",
+    "no": "10",
+    "slug": "mathematics-applied-sciences",
+    "aliases": [
+      "education-skills-technology"
+    ],
+    "chair": "Dr. Ali Tabraiz",
+    "chairUsername": "alitabraiztc",
+    "title": "Mathematics & Applied Sciences",
+    "image": "/images/themes/theme-10-education-learning.jpg",
+    "summary": "Advances mathematical and scientific knowledge across pure and applied mathematics, computational sciences, physics, chemistry, biology, environmental and data sciences, and emerging research technologies.",
+    "overview": "This track addresses the advancement of mathematical and scientific knowledge, methods, and applications responding to dynamic academic and industry demands. Submissions may address pure and applied mathematics, mathematical modeling, computational sciences, physics, chemistry, biological sciences, environmental sciences, data science, statistical methods, emerging technologies in scientific research, and bridging the gap between theoretical sciences and modern industry requirements.",
+    "topics": [
+      "Pure Mathematics, Applied Mathematics, Mathematical Modeling and Simulation",
+      "Computational Mathematics and Numerical Analysis",
+      "Differential Equations and Dynamical Systems",
+      "Probability, Statistics, and Data Analytics",
+      "Applied Physics and Materials Sciences",
+      "Chemistry, Chemical Sciences, Environmental Sciences and Sustainability",
+      "Computational and Data-Driven Sciences",
+      "Artificial Intelligence and Machine Learning in Sciences and real life"
+    ],
+    "active": true,
+    "archived": false
+  },
+  {
+    "id": "track-11",
+    "no": "11",
+    "slug": "business-management-entrepreneurship-innovation",
+    "chair": "Dr. Zaigham Mushtaq",
+    "chairUsername": "",
+    "title": "Business, Management, Entrepreneurship & Innovation",
+    "image": "/images/themes/track-11_1795602440862.jpg",
+    "summary": "Covers technology commercialization, startup ecosystems, digital supply chains, fintech, strategic management, corporate sustainability, and modern organizational leadership",
+    "overview": "This track focuses on the business models, market dynamics, and leadership strategies needed to commercialize technological breakthroughs. We invite research exploring technology-driven entrepreneurship, digital transformation in legacy industries, supply chain resilience, fintech innovations, ESG criteria, intellectual property strategies, and cross-border innovation management",
+    "topics": [
+      "Technology entrepreneurship & startup incubation",
+      "Digital business transformation & platform economies",
+      "Supply chain management & global logistics",
+      "Fintech, digital payments & blockchain applications",
+      "Strategic management & technology innovation policy",
+      "Corporate governance, ethics & ESG frameworks",
+      "Knowledge management & organizational leadership",
+      "Marketing analytics & consumer behavior in tech markets"
+    ],
+    "active": true,
+    "archived": false,
+    "createdAt": "2026-11-25T10:26:38.458Z",
+    "updatedAt": "2026-11-25T10:27:20.888Z"
+  },
+  {
+    "id": "track-12",
+    "no": "12",
+    "slug": "others",
+    "chair": "Dr. Zaigham Mushtaq",
+    "chairUsername": "",
+    "title": "Others",
+    "image": "/images/themes/track-12_1795602524915.jpg",
+    "summary": "",
+    "overview": "",
+    "topics": [],
+    "active": true,
+    "archived": false,
+    "createdAt": "2026-11-25T10:28:44.826Z",
+    "updatedAt": "2026-11-25T10:28:44.922Z"
+  }
+]
