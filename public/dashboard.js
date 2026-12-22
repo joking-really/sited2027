@@ -1,5 +1,6 @@
 // SITED 2027 Unified Multi-Role Conference Portal Dashboard
 // Supports: Admin, Track Chair, Reviewer, and Author roles.
+// Changes: Added Admin Track Reports & Sharing UI, Track Chair My Track Report view, screening_only default in abstract_review, and formal-review status eligibility guards in Reviewer Dashboard.
 document.addEventListener('DOMContentLoaded', async () => {
   const { api, escapeHtml: e, formatDate, formatSize, noticeHtml, FILE_LABELS, FEE_STATUS, pill, clearClientSessionState } = window.SITED;
   const notice = document.getElementById('dashNotice');
@@ -48,6 +49,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const assignReviewerModal = document.getElementById('assignReviewerModal');
   const tcAddReviewerModal = document.getElementById('tcAddReviewerModal');
   const tcReviewersListModal = document.getElementById('tcReviewersListModal');
+  const trackReportModal = document.getElementById('trackReportModal');
+  const shareTrackReportModal = document.getElementById('shareTrackReportModal');
   const reminderModal = document.getElementById('reminderModal');
   const authorDrawer = document.getElementById('authorDrawer');
   const notifModal = document.getElementById('notifModal');
@@ -69,9 +72,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   let meta;
   let items = [];
   let reviewers = [];
+  const FORMAL_REVIEW_ELIGIBLE_STATUSES = ['under_review', 'minor_revision', 'major_revision', 'full_paper_due'];
+  function getFormalReviewIneligibleReason(status) {
+    if (status === 'abstract_review') {
+      return 'Formal review is unavailable while this submission is in Abstract Review. The Track Chair must approve the abstract or request the full paper first.';
+    }
+    if (['accepted', 'camera_ready_track_check', 'camera_ready_admin_check', 'camera_ready_check', 'confirmed'].includes(status)) {
+      return 'Formal review is closed because an editorial acceptance decision has already been issued for this paper.';
+    }
+    if (['rejected', 'abstract_declined'].includes(status)) {
+      return 'Formal review is closed because this submission was declined or rejected.';
+    }
+    return 'Formal reviews can only be submitted while the paper is under review, awaiting full paper, or awaiting revision.';
+  }
   const initialParams = new URLSearchParams(window.location.search);
-  const ALLOWED_ADMIN_TABS = new Set(['submissions', 'overview', 'users', 'tracks', 'committee', 'logs', 'queries', 'chatbot', 'settings', 'content']);
+  const ALLOWED_ADMIN_TABS = new Set(['submissions', 'overview', 'users', 'tracks', 'reports', 'committee', 'logs', 'queries', 'chatbot', 'settings', 'content']);
   const requestedAdminTab = (initialParams.get('tab') || '').trim();
+  const requestedTcSection = (initialParams.get('tcSection') || '').trim();
   let activeAdminTab = ALLOWED_ADMIN_TABS.has(requestedAdminTab) ? requestedAdminTab : 'submissions';
   let pendingOAuthFeedback = ['success', 'error'].includes(initialParams.get('oauth') || '')
     ? {
@@ -137,6 +154,9 @@ document.addEventListener('DOMContentLoaded', async () => {
           api('/api/staff/reviewers').catch(() => [])
         ]);
         renderTrackChair();
+        if (activeTcSection === 'report') {
+          await loadTrackChairMyReport();
+        }
         if (drawer && drawer.open && openId) {
           openTrackChairDrawer(openId);
         }
@@ -157,6 +177,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           await loadAdminUsers();
         } else if (activeAdminTab === 'tracks') {
           await loadAdminTracks();
+        } else if (activeAdminTab === 'reports') {
+          await loadAdminTrackReports();
         } else if (activeAdminTab === 'committee') {
           await loadAdminCommittee();
         } else if (activeAdminTab === 'logs') {
@@ -195,7 +217,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Dialog backdrop close & data-close buttons
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog')?.close()));
   const allDialogs = [
-    drawer, screeningModal, reviewModal, assignReviewerModal, tcAddReviewerModal, tcReviewersListModal, reminderModal,
+    drawer, screeningModal, reviewModal, assignReviewerModal, tcAddReviewerModal, tcReviewersListModal,
+    trackReportModal, shareTrackReportModal, reminderModal,
     authorDrawer, notifModal, profileModal, addUserModal, deleteUserModal, editUserModal,
     addTrackModal, committeeModal, deleteCommitteeModal, queryDetailModal,
     cbUploadModal, cbUrlModal, cbChunksModal, cbConvModal, cbEditProviderModal
@@ -538,6 +561,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let adminTabsSetup = false;
   let adminUsersCache = [];
   let adminTracksCache = [];
+  let adminTrackReportsCache = [];
+  let activeTrackReportModalId = null;
   let adminCommitteeCache = [];
   let adminQueriesCache = [];
   let activeQueryId = null;
@@ -1118,6 +1143,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     initChatbotAdmin();
     initSiteContentAdmin();
+    setupTrackReportsAdminListeners();
     adminTabsSetup = true;
   }
 
@@ -1134,6 +1160,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     else if (tab === 'overview') loadAdminOverview();
     else if (tab === 'users') loadAdminUsers();
     else if (tab === 'tracks') loadAdminTracks();
+    else if (tab === 'reports') loadAdminTrackReports();
     else if (tab === 'committee') loadAdminCommittee();
     else if (tab === 'logs') loadActivityLogs();
     else if (tab === 'queries') loadContactQueries();
@@ -1952,6 +1979,390 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  // ========================================================
+  // ADMIN & SHARED: TRACK REPORTS & SHARING
+  // ========================================================
+  function buildReportKpiCardsHtml(st = {}) {
+    const kpis = [
+      { label: 'Total Authors', count: st.totalAuthors ?? 0, tone: 'var(--warm)' },
+      { label: 'Total Papers', count: st.totalPapers ?? 0, tone: 'var(--base)' },
+      { label: 'Abstracts', count: st.totalAbstracts ?? 0, tone: 'var(--blue)' },
+      { label: 'Full Papers', count: st.totalFullPapers ?? 0, tone: 'var(--blue)' },
+      { label: 'Pending', count: st.pendingPapers ?? 0, tone: '#b45309' },
+      { label: 'Under Review', count: st.underReviewPapers ?? 0, tone: 'var(--blue)' },
+      { label: 'Approved', count: st.approvedPapers ?? 0, tone: 'var(--green)' },
+      { label: 'Rejected', count: st.rejectedPapers ?? 0, tone: 'var(--red)' },
+      { label: 'Reviewers', count: st.totalReviewers ?? 0, tone: 'var(--base)' },
+      { label: 'Completed Reviews', count: st.completedReviews ?? 0, tone: 'var(--green)' },
+      { label: 'Pending Reviews', count: st.pendingReviews ?? 0, tone: '#b45309' }
+    ];
+    return kpis.map(k => `
+      <div class="card card--flat" style="padding:0.85rem 0.95rem;background:var(--tint);border-radius:8px;border:1px solid var(--line);">
+        <strong style="font-size:1.5rem;display:block;color:${k.tone};">${k.count}</strong>
+        <span class="muted small" style="font-weight:600;">${e(k.label)}</span>
+      </div>
+    `).join('');
+  }
+
+  function buildReportPapersRowsHtml(papers = [], emptyCols = 6) {
+    if (!papers.length) {
+      return `<tr><td colspan="${emptyCols}" class="empty">No papers match this filter in this track.</td></tr>`;
+    }
+    return papers.map(p => {
+      const revHtml = (p.reviewers || []).length
+        ? p.reviewers.map(r => {
+            const cls = r.completed ? 'pill--ok' : (r.declined ? 'pill--bad' : 'pill--warn');
+            const stateTxt = r.completed ? 'Completed' : (r.declined ? 'Declined' : 'Pending');
+            return `<span class="pill small ${cls}" style="margin:2px 2px 2px 0;">${e(r.name || r.username)} (${stateTxt})</span>`;
+          }).join('')
+        : '<span class="muted small">None assigned</span>';
+
+      return `<tr>
+        <td><span class="id-chip">${e(p.id)}</span></td>
+        <td>
+          <strong>${e(p.title)}</strong>
+          <div class="muted small">${p.hasFullPaper ? 'Full Paper Uploaded' : 'Abstract / Initial Stage'}</div>
+        </td>
+        <td>
+          <strong>${e(p.authorName || 'Author')}</strong>
+          ${p.authorEmail ? `<div class="muted small"><a href="mailto:${e(p.authorEmail)}">${e(p.authorEmail)}</a></div>` : ''}
+          ${p.country ? `<div class="muted small">${e(p.country)}</div>` : ''}
+        </td>
+        <td><time class="muted small">${formatDate(p.createdAt)}</time></td>
+        <td>${pill(p.statusLabel || p.status, p.tone || '')}</td>
+        <td>${revHtml}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function buildReportAuthorsRowsHtml(authors = [], emptyCols = 4) {
+    if (!authors.length) {
+      return `<tr><td colspan="${emptyCols}" class="empty">No authors have submitted to this track yet.</td></tr>`;
+    }
+    return authors.map(a => `<tr>
+      <td><strong>${e(a.name || 'Author')}</strong></td>
+      <td>${a.email ? `<a href="mailto:${e(a.email)}">${e(a.email)}</a>` : '<span class="muted">—</span>'}</td>
+      <td>
+        <span class="small">${e((a.roles || []).join(', ') || 'Author')}</span>
+        ${(a.affiliation || a.country) ? `<div class="muted small">${e([a.affiliation, a.country].filter(Boolean).join(' · '))}</div>` : ''}
+      </td>
+      <td>${(a.paperIds || []).map(pid => `<span class="id-chip" style="margin:2px;">${e(pid)}</span>`).join('')}</td>
+    </tr>`).join('');
+  }
+
+  function buildReportReviewersRowsHtml(reviewersList = [], emptyCols = 5) {
+    if (!reviewersList.length) {
+      return `<tr><td colspan="${emptyCols}" class="empty">No reviewers assigned to this track yet.</td></tr>`;
+    }
+    return reviewersList.map(r => `<tr>
+      <td><strong>${e(r.name || r.username)}</strong><div class="muted small"><code>@${e(r.username)}</code>${r.email ? ` · ${e(r.email)}` : ''}</div></td>
+      <td><span class="small">${e([r.affiliation, r.department].filter(Boolean).join(' · ') || '—')}</span></td>
+      <td style="text-align:center;"><strong>${r.assignedCount ?? 0}</strong></td>
+      <td style="text-align:center;"><span class="pill small pill--ok">${r.completedReviews ?? 0}</span></td>
+      <td style="text-align:center;"><span class="pill small pill--warn">${r.pendingReviews ?? 0}</span></td>
+    </tr>`).join('');
+  }
+
+  function setupTrackReportsAdminListeners() {
+    document.getElementById('btnRefreshTrackReports')?.addEventListener('click', loadAdminTrackReports);
+    document.getElementById('reportTrackSearch')?.addEventListener('input', renderAdminTrackReportRows);
+    document.getElementById('reportShareFilter')?.addEventListener('change', renderAdminTrackReportRows);
+    document.getElementById('btnModalShareTrackReport')?.addEventListener('click', () => {
+      if (activeTrackReportModalId) openShareTrackReportModal(activeTrackReportModalId);
+    });
+
+    document.getElementById('shareTrackReportForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const trackId = (document.getElementById('shareReportTrackId')?.value || '').trim();
+      const note = (document.getElementById('shareReportNote')?.value || '').trim();
+      const nBox = document.getElementById('shareReportNotice');
+      const submitBtn = document.getElementById('btnConfirmShareTrackReport');
+      if (!trackId) return;
+      if (nBox) nBox.hidden = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sharing...';
+      }
+      try {
+        const res = await api(`/api/staff/track-reports/${encodeURIComponent(trackId)}/share`, {
+          method: 'POST',
+          body: { note }
+        });
+        shareTrackReportModal?.close();
+        showToast(res.message || 'Track report shared with Track Chair.', 'ok');
+        await loadAdminTrackReports();
+        if (trackReportModal?.open && activeTrackReportModalId === trackId) {
+          await openTrackReportModal(trackId);
+        }
+      } catch (err) {
+        if (nBox) {
+          nBox.textContent = err.message || 'Failed to share track report.';
+          nBox.hidden = false;
+        } else {
+          showToast(err.message || 'Failed to share track report.', 'bad');
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Share Report';
+        }
+      }
+    });
+  }
+
+  async function loadAdminTrackReports() {
+    const tbody = document.getElementById('trackReportsRows');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">Loading live track reports...</td></tr>';
+    try {
+      adminTrackReportsCache = await api('/api/staff/track-reports');
+      const totals = adminTrackReportsCache.reduce((acc, r) => {
+        const st = r.stats || {};
+        acc.tracks += 1;
+        acc.authors += Number(st.totalAuthors || 0);
+        acc.papers += Number(st.totalPapers || 0);
+        acc.fullPapers += Number(st.totalFullPapers || 0);
+        acc.completedReviews += Number(st.completedReviews || 0);
+        acc.pendingReviews += Number(st.pendingReviews || 0);
+        if (r.isShared) acc.shared += 1;
+        return acc;
+      }, { tracks: 0, authors: 0, papers: 0, fullPapers: 0, completedReviews: 0, pendingReviews: 0, shared: 0 });
+
+      const statsEl = document.getElementById('adminReportSummaryStats');
+      if (statsEl) {
+        statsEl.innerHTML = [
+          { label: 'Total Tracks', val: totals.tracks },
+          { label: 'Shared Reports', val: `${totals.shared} / ${totals.tracks}` },
+          { label: 'Total Papers', val: totals.papers },
+          { label: 'Full Papers', val: totals.fullPapers },
+          { label: 'Author Records (Per-Track)', val: totals.authors },
+          { label: 'Reviews Done / Pending', val: `${totals.completedReviews} / ${totals.pendingReviews}` }
+        ].map(k => `
+          <div class="card card--flat" style="padding:0.9rem;background:var(--tint);border-radius:8px;">
+            <strong style="font-size:1.45rem;display:block;color:var(--warm);">${e(String(k.val))}</strong>
+            <span class="muted small" style="font-weight:600;">${e(k.label)}</span>
+          </div>
+        `).join('');
+      }
+
+      renderAdminTrackReportRows();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6" class="notice notice--bad">${e(err.message)}</td></tr>`;
+    }
+  }
+
+  function renderAdminTrackReportRows() {
+    const tbody = document.getElementById('trackReportsRows');
+    if (!tbody) return;
+    const search = (document.getElementById('reportTrackSearch')?.value || '').trim().toLowerCase();
+    const shareFilter = document.getElementById('reportShareFilter')?.value || '';
+
+    const filtered = (adminTrackReportsCache || []).filter(r => {
+      if (shareFilter === 'shared' && !r.isShared) return false;
+      if (shareFilter === 'unshared' && r.isShared) return false;
+      if (!search) return true;
+      const hay = [
+        r.trackId,
+        r.trackNo,
+        r.trackTitle,
+        r.chairName,
+        r.chairUsername,
+        ...(r.papers || []).map(p => `${p.id} ${p.title} ${p.authorName} ${p.authorEmail}`),
+        ...(r.authors || []).map(a => `${a.name} ${a.email}`)
+      ].join(' ').toLowerCase();
+      return hay.includes(search);
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">No conference tracks match the current filter.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(r => {
+      const st = r.stats || {};
+      const share = r.share;
+      const shareHtml = share
+        ? `<span class="pill small pill--ok">${share.shareCount > 1 ? `Updated (${share.shareCount}x)` : 'Shared'}</span>
+           <div class="muted small" style="margin-top:0.2rem;">${formatDate(share.updatedAt || share.sharedAt, true)}</div>`
+        : '<span class="pill small pill--warn">Not Shared</span>';
+      const pdfUrl = `/api/staff/track-reports/${encodeURIComponent(r.trackId)}/pdf`;
+
+      return `<tr>
+        <td>
+          <strong>${r.trackNo ? `Track ${e(r.trackNo)}: ` : ''}${e(r.trackTitle)}</strong>
+          <div class="muted small">Chair: <strong>${e(r.chairName || 'Unassigned')}</strong>${r.chairUsername ? ` (<code>@${e(r.chairUsername)}</code>)` : ''}</div>
+        </td>
+        <td>
+          <div class="small"><strong>${st.totalAuthors ?? 0}</strong> Authors · <strong>${st.totalPapers ?? 0}</strong> Papers</div>
+          <div class="muted small">Abstracts: ${st.totalAbstracts ?? 0} · Full Papers: ${st.totalFullPapers ?? 0}</div>
+        </td>
+        <td>
+          <div class="small">
+            <span class="pill small pill--warn" style="margin:1px;">Pending: ${st.pendingPapers ?? 0}</span>
+            <span class="pill small pill--info" style="margin:1px;">Review: ${st.underReviewPapers ?? 0}</span>
+            <span class="pill small pill--ok" style="margin:1px;">Approved: ${st.approvedPapers ?? 0}</span>
+            <span class="pill small pill--bad" style="margin:1px;">Rejected: ${st.rejectedPapers ?? 0}</span>
+          </div>
+        </td>
+        <td>
+          <div class="small"><strong>${st.totalReviewers ?? 0}</strong> Track Reviewers</div>
+          <div class="muted small">Done: <strong>${st.completedReviews ?? 0}</strong> · Pending: <strong>${st.pendingReviews ?? 0}</strong></div>
+        </td>
+        <td>${shareHtml}</td>
+        <td style="text-align:right;white-space:nowrap;">
+          <div style="display:inline-flex;flex-wrap:wrap;gap:0.35rem;justify-content:flex-end;">
+            <button type="button" class="btn btn--primary btn--sm btn-view-track-report" data-track-id="${e(r.trackId)}">View Report</button>
+            <button type="button" class="btn btn--ghost btn--sm btn-share-track-report" data-track-id="${e(r.trackId)}">${share ? 'Update &amp; Re-share' : 'Share with Track Chair'}</button>
+            <a href="${pdfUrl}" class="btn btn--warm btn--sm" target="_blank">Download PDF</a>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('.btn-view-track-report').forEach(b => {
+      b.addEventListener('click', () => openTrackReportModal(b.dataset.trackId));
+    });
+    tbody.querySelectorAll('.btn-share-track-report').forEach(b => {
+      b.addEventListener('click', () => openShareTrackReportModal(b.dataset.trackId));
+    });
+  }
+
+  async function openTrackReportModal(trackId) {
+    if (!trackReportModal || !trackId) return;
+    activeTrackReportModalId = trackId;
+    document.getElementById('trModalBody').innerHTML = '<p class="muted small">Loading live report data...</p>';
+    trackReportModal.showModal();
+    try {
+      const r = await api(`/api/staff/track-reports/${encodeURIComponent(trackId)}`);
+      document.getElementById('trModalTrackNoBadge').textContent = r.trackNo ? `Track ${r.trackNo}` : (r.trackId || 'Track Report');
+      document.getElementById('trModalTitle').textContent = r.trackTitle || 'Track Report';
+      document.getElementById('trModalChairLine').textContent = `Assigned Track Chair: ${r.chairName || 'Unassigned'}${r.chairUsername ? ` (@${r.chairUsername})` : ''}`;
+      document.getElementById('trModalGeneratedAt').textContent = `Live snapshot · Generated ${formatDate(r.generatedAt, true)}`;
+
+      const pdfBtn = document.getElementById('btnModalDownloadTrackReportPdf');
+      if (pdfBtn) pdfBtn.href = `/api/staff/track-reports/${encodeURIComponent(r.trackId)}/pdf`;
+
+      const shareBtn = document.getElementById('btnModalShareTrackReport');
+      if (shareBtn) shareBtn.textContent = r.share ? 'Update & Re-share with Track Chair' : 'Share with Track Chair';
+
+      const shareNotice = document.getElementById('trModalShareNotice');
+      if (shareNotice) {
+        if (r.share) {
+          shareNotice.hidden = false;
+          shareNotice.innerHTML = `<strong>Shared with Track Chair</strong> on ${formatDate(r.share.updatedAt || r.share.sharedAt, true)} (${r.share.shareCount || 1}x) by ${e(r.share.sharedByName || r.share.sharedBy)}${r.share.note ? `<br><strong>Note:</strong> ${e(r.share.note)}` : ''}`;
+        } else {
+          shareNotice.hidden = true;
+          shareNotice.textContent = '';
+        }
+      }
+
+      document.getElementById('trModalBody').innerHTML = `
+        <div class="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:0.65rem;margin-bottom:1.25rem;">
+          ${buildReportKpiCardsHtml(r.stats)}
+        </div>
+
+        <h3 style="margin:0 0 0.5rem;">Submitted Papers &amp; Review Progress (${(r.papers || []).length})</h3>
+        <div class="table-wrap" style="margin-bottom:1.25rem;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:100px;">Paper ID</th>
+                <th style="min-width:180px;">Paper Title</th>
+                <th style="min-width:160px;">Author &amp; Email</th>
+                <th style="width:95px;">Submitted</th>
+                <th style="width:120px;">Status</th>
+                <th style="min-width:165px;">Reviewers</th>
+              </tr>
+            </thead>
+            <tbody>${buildReportPapersRowsHtml(r.papers, 6)}</tbody>
+          </table>
+        </div>
+
+        <h3 style="margin:0 0 0.5rem;">Authors Directory (${(r.authors || []).length})</h3>
+        <div class="table-wrap" style="margin-bottom:1.25rem;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="min-width:140px;">Author Name</th>
+                <th style="min-width:165px;">Email</th>
+                <th style="min-width:155px;">Role &amp; Affiliation</th>
+                <th style="min-width:135px;">Paper ID(s)</th>
+              </tr>
+            </thead>
+            <tbody>${buildReportAuthorsRowsHtml(r.authors, 4)}</tbody>
+          </table>
+        </div>
+
+        <h3 style="margin:0 0 0.5rem;">Track Reviewers (${(r.reviewers || []).length})</h3>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="min-width:150px;">Reviewer</th>
+                <th style="min-width:150px;">Affiliation</th>
+                <th style="width:85px;text-align:center;">Assigned</th>
+                <th style="width:95px;text-align:center;">Completed</th>
+                <th style="width:85px;text-align:center;">Pending</th>
+              </tr>
+            </thead>
+            <tbody>${buildReportReviewersRowsHtml(r.reviewers, 5)}</tbody>
+          </table>
+        </div>
+      `;
+    } catch (err) {
+      document.getElementById('trModalBody').innerHTML = `<div class="notice notice--bad">${e(err.message)}</div>`;
+    }
+  }
+
+  function openShareTrackReportModal(trackId) {
+    if (!shareTrackReportModal || !trackId) return;
+    const report = adminTrackReportsCache.find(r => r.trackId === trackId);
+    const isUpdate = Boolean(report?.share);
+
+    document.getElementById('shareReportTrackId').value = trackId;
+    document.getElementById('shareReportBadge').textContent = isUpdate ? 'Update & Re-share' : 'Share Report';
+    document.getElementById('shareReportHeading').textContent = isUpdate
+      ? 'Update & Re-share Track Report'
+      : 'Share Track Report with Track Chair';
+    document.getElementById('shareReportTargetLine').textContent = report
+      ? `${report.trackNo ? `Track ${report.trackNo}: ` : ''}${report.trackTitle} → Chair: ${report.chairName || 'Unassigned'}`
+      : trackId;
+
+    const prevInfo = document.getElementById('shareReportPrevInfo');
+    if (prevInfo) {
+      if (isUpdate) {
+        prevInfo.hidden = false;
+        prevInfo.textContent = `Previously shared on ${formatDate(report.share.updatedAt || report.share.sharedAt, true)} (${report.share.shareCount || 1}x). Re-sharing will notify the Track Chair with fresh live statistics.`;
+      } else {
+        prevInfo.hidden = true;
+        prevInfo.textContent = '';
+      }
+    }
+
+    const nBox = document.getElementById('shareReportNotice');
+    if (nBox) {
+      if (report && (!report.chairs || !report.chairs.length)) {
+        nBox.className = 'notice notice--warn small';
+        nBox.textContent = 'Note: No active Track Chair user account is linked to this track yet. Appoint a Track Chair account in Track Management or User Management so they receive dashboard notifications.';
+        nBox.hidden = false;
+      } else {
+        nBox.className = 'notice notice--bad small';
+        nBox.hidden = true;
+      }
+    }
+
+    const noteEl = document.getElementById('shareReportNote');
+    if (noteEl) noteEl.value = report?.share?.note || '';
+
+    const submitBtn = document.getElementById('btnConfirmShareTrackReport');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = isUpdate ? 'Update & Re-share Report' : 'Share with Track Chair';
+    }
+
+    shareTrackReportModal.showModal();
+  }
+
   // Admin Organizing Committee Management
   async function loadAdminCommittee() {
     const tbody = document.getElementById('committeeRows');
@@ -2532,6 +2943,131 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ========================================================
   let currentScreeningSubId = null;
   let currentAssignSubId = null;
+  let activeTcSection = requestedTcSection === 'report' ? 'report' : 'workspace';
+  let tcMyReportsCache = [];
+  let selectedTcReportTrackId = '';
+
+  function switchTcSection(section) {
+    activeTcSection = section === 'report' ? 'report' : 'workspace';
+    const btnWs = document.getElementById('btnTcTabWorkspace');
+    const btnRep = document.getElementById('btnTcTabReport');
+    const wsPanel = document.getElementById('tcWorkspacePanel');
+    const repPanel = document.getElementById('tcReportPanel');
+
+    if (btnWs) btnWs.className = activeTcSection === 'workspace' ? 'btn btn--primary btn--sm' : 'btn btn--ghost btn--sm';
+    if (btnRep) btnRep.className = activeTcSection === 'report' ? 'btn btn--primary btn--sm' : 'btn btn--ghost btn--sm';
+    if (wsPanel) wsPanel.hidden = activeTcSection !== 'workspace';
+    if (repPanel) repPanel.hidden = activeTcSection !== 'report';
+
+    if (activeTcSection === 'report') {
+      loadTrackChairMyReport();
+    }
+  }
+
+  function renderSelectedTcReport() {
+    const kpiEl = document.getElementById('tcReportKpiGrid');
+    const papersTbody = document.getElementById('tcReportPapersRows');
+    const authorsTbody = document.getElementById('tcReportAuthorsRows');
+    const reviewersTbody = document.getElementById('tcReportReviewersRows');
+    const metaEl = document.getElementById('tcReportMeta');
+    const bannerEl = document.getElementById('tcReportShareBanner');
+    const badgeEl = document.getElementById('tcReportShareBadge');
+    const pdfBtn = document.getElementById('btnTcDownloadReportPdf');
+    const selectEl = document.getElementById('tcReportTrackSelect');
+
+    if (!tcMyReportsCache.length) {
+      if (badgeEl) badgeEl.hidden = true;
+      if (bannerEl) bannerEl.hidden = true;
+      if (kpiEl) kpiEl.innerHTML = '';
+      if (papersTbody) papersTbody.innerHTML = '<tr><td colspan="6" class="empty">No conference track is currently assigned to your account.</td></tr>';
+      if (authorsTbody) authorsTbody.innerHTML = '<tr><td colspan="4" class="empty">No author records available.</td></tr>';
+      if (reviewersTbody) reviewersTbody.innerHTML = '<tr><td colspan="5" class="empty">No track reviewers available.</td></tr>';
+      if (pdfBtn) pdfBtn.href = '#';
+      return;
+    }
+
+    if (selectEl) {
+      if (tcMyReportsCache.length > 1) {
+        selectEl.hidden = false;
+        selectEl.innerHTML = tcMyReportsCache.map(r => `<option value="${e(r.trackId)}">${r.trackNo ? `Track ${e(r.trackNo)}: ` : ''}${e(r.trackTitle)}</option>`).join('');
+        if (selectedTcReportTrackId && tcMyReportsCache.some(r => r.trackId === selectedTcReportTrackId)) {
+          selectEl.value = selectedTcReportTrackId;
+        }
+      } else {
+        selectEl.hidden = true;
+      }
+    }
+
+    const r = tcMyReportsCache.find(x => x.trackId === selectedTcReportTrackId) || tcMyReportsCache[0];
+    selectedTcReportTrackId = r.trackId;
+
+    const sharedTrack = tcMyReportsCache.find(x => x.share);
+    if (badgeEl) {
+      if (sharedTrack) {
+        badgeEl.hidden = false;
+        badgeEl.textContent = sharedTrack.share.shareCount > 1 ? 'Updated by Admin' : 'Shared by Admin';
+        badgeEl.className = 'pill pill--ok small';
+      } else {
+        badgeEl.hidden = true;
+      }
+    }
+
+    if (metaEl) {
+      metaEl.textContent = `${r.trackNo ? `Track ${r.trackNo}: ` : ''}${r.trackTitle} · Track Chair: ${r.chairName || me.name || me.username} · Live Snapshot (${formatDate(r.generatedAt, true)})`;
+    }
+
+    if (bannerEl) {
+      if (r.share) {
+        bannerEl.hidden = false;
+        bannerEl.className = 'notice notice--ok';
+        bannerEl.innerHTML = `<strong>${r.share.shareCount > 1 ? 'Updated Report Shared by Admin' : 'Report Shared by Conference Admin'}</strong> on ${formatDate(r.share.updatedAt || r.share.sharedAt, true)} by ${e(r.share.sharedByName || r.share.sharedBy)}.${r.share.note ? `<br><strong>Admin Note:</strong> ${e(r.share.note)}` : ''}`;
+      } else {
+        bannerEl.hidden = false;
+        bannerEl.className = 'notice notice--info';
+        bannerEl.textContent = 'Viewing live statistics for your assigned track. Admin has not pushed a formal share note for this track yet — all figures and tables below reflect real-time portal submissions and reviews.';
+      }
+    }
+
+    if (pdfBtn) {
+      pdfBtn.href = `/api/staff/track-reports/${encodeURIComponent(r.trackId)}/pdf`;
+    }
+
+    if (kpiEl) kpiEl.innerHTML = buildReportKpiCardsHtml(r.stats);
+
+    const search = (document.getElementById('tcReportPaperSearch')?.value || '').trim().toLowerCase();
+    const filteredPapers = (r.papers || []).filter(p => {
+      if (!search) return true;
+      return [p.id, p.title, p.authorName, p.authorEmail, p.statusLabel, p.status, ...(p.reviewers || []).map(rv => `${rv.name} ${rv.username}`)]
+        .join(' ')
+        .toLowerCase()
+        .includes(search);
+    });
+    const filteredAuthors = (r.authors || []).filter(a => {
+      if (!search) return true;
+      return [a.name, a.email, a.affiliation, a.country, ...(a.paperIds || [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(search);
+    });
+
+    if (papersTbody) papersTbody.innerHTML = buildReportPapersRowsHtml(filteredPapers, 6);
+    if (authorsTbody) authorsTbody.innerHTML = buildReportAuthorsRowsHtml(filteredAuthors, 4);
+    if (reviewersTbody) reviewersTbody.innerHTML = buildReportReviewersRowsHtml(r.reviewers, 5);
+  }
+
+  async function loadTrackChairMyReport() {
+    try {
+      tcMyReportsCache = await api('/api/staff/track-chair/my-reports');
+      renderSelectedTcReport();
+    } catch (err) {
+      const bannerEl = document.getElementById('tcReportShareBanner');
+      if (bannerEl) {
+        bannerEl.hidden = false;
+        bannerEl.className = 'notice notice--bad';
+        bannerEl.textContent = err.message || 'Unable to load track report.';
+      }
+    }
+  }
 
   function renderTrackChair() {
     const chairTracks = me.tracks || (me.track ? [me.track] : []);
@@ -2577,9 +3113,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('btnTcAddReviewer')?.addEventListener('click', openTcAddReviewerModal);
       document.getElementById('btnTcViewReviewers')?.addEventListener('click', openTcReviewersListModal);
       document.getElementById('btnTcToolbarReminder')?.addEventListener('click', () => openReminderModal());
+      document.getElementById('btnTcTabWorkspace')?.addEventListener('click', () => switchTcSection('workspace'));
+      document.getElementById('btnTcTabReport')?.addEventListener('click', () => switchTcSection('report'));
+      document.getElementById('btnTcRefreshReport')?.addEventListener('click', loadTrackChairMyReport);
+      document.getElementById('tcReportPaperSearch')?.addEventListener('input', renderSelectedTcReport);
+      document.getElementById('tcReportTrackSelect')?.addEventListener('change', ev => {
+        selectedTcReportTrackId = ev.target.value;
+        renderSelectedTcReport();
+      });
       setupTrackChairAssignModal();
       setupTcReviewerModals();
       tcListenersSetup = true;
+    }
+
+    if (activeTcSection === 'report') {
+      switchTcSection('report');
+    } else {
+      loadTrackChairMyReport();
     }
   }
 
@@ -3179,18 +3729,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (instrInput) instrInput.value = '';
     const deadlineInput = document.getElementById('assignDeadline');
     if (deadlineInput) deadlineInput.value = meta?.dates?.paperDecisions || '2027-02-14';
+    const targetSub = items.find(x => x.id === id);
+    const subStatus = targetSub?.status || '';
+    const isAbstractReview = subStatus === 'abstract_review';
+    const isFormalEligible = FORMAL_REVIEW_ELIGIBLE_STATUSES.includes(subStatus);
+    const isClosedOrConfirmed = ['confirmed', 'rejected', 'abstract_declined'].includes(subStatus);
+    const screeningRadio = document.querySelector('input[name="assignWorkType"][value="screening_only"]');
     const formalRadio = document.querySelector('input[name="assignWorkType"][value="formal_review"]');
-    if (formalRadio) formalRadio.checked = true;
     const confirmBtn = document.getElementById('btnConfirmAssignment');
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.textContent = 'Confirm Assignment';
     }
+    if (isAbstractReview) {
+      if (screeningRadio) { screeningRadio.disabled = false; screeningRadio.checked = true; }
+      if (formalRadio) { formalRadio.checked = false; formalRadio.disabled = true; }
+      assignNotice.className = 'notice notice--info';
+      assignNotice.textContent = 'This paper is in Abstract Review. Only Screening Only assignments are available until the abstract is approved or a full paper is requested.';
+      assignNotice.hidden = false;
+    } else if (!isFormalEligible) {
+      if (formalRadio) { formalRadio.checked = false; formalRadio.disabled = true; }
+      if (isClosedOrConfirmed) {
+        if (screeningRadio) { screeningRadio.checked = false; screeningRadio.disabled = true; }
+        if (confirmBtn) confirmBtn.disabled = true;
+        assignNotice.className = 'notice notice--warn';
+        assignNotice.textContent = 'Reviewer assignments are closed because this submission is declined, rejected, or confirmed for proceedings.';
+      } else {
+        if (screeningRadio) { screeningRadio.disabled = false; screeningRadio.checked = true; }
+        assignNotice.className = 'notice notice--warn';
+        assignNotice.textContent = 'Formal Review assignments are disabled because this paper has already moved past peer review.';
+      }
+      assignNotice.hidden = false;
+    } else {
+      if (screeningRadio) screeningRadio.disabled = false;
+      if (formalRadio) { formalRadio.disabled = false; formalRadio.checked = true; }
+    }
 
     // Load available reviewers strictly scoped to the Track Chair's & submission's track
     const revSelect = document.getElementById('assignReviewerSelect');
     try {
-      const targetSub = items.find(x => x.id === id);
       const endpoint = me?.role === 'track_chair'
         ? `/api/staff/reviewers?submissionId=${encodeURIComponent(id)}`
         : '/api/staff/reviewers';
@@ -3248,6 +3825,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         showFieldError('assignReviewerSelect', 'Please select a reviewer.');
         nBox.className = 'notice notice--bad';
         nBox.textContent = 'Please select a reviewer.';
+        nBox.hidden = false;
+        return;
+      }
+
+      const targetSub = items.find(x => x.id === currentAssignSubId);
+      if (workType === 'formal_review' && targetSub && !FORMAL_REVIEW_ELIGIBLE_STATUSES.includes(targetSub.status)) {
+        nBox.className = 'notice notice--bad';
+        nBox.textContent = targetSub.status === 'abstract_review'
+          ? 'Formal reviewers cannot be assigned while the paper is in Abstract Review. Select Screening Only or approve the abstract first.'
+          : 'Formal reviewers can only be assigned while the paper is under review, awaiting full paper, or awaiting revision.';
         nBox.hidden = false;
         return;
       }
@@ -3699,6 +4286,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       const isScreening = asg.workType === 'screening_only';
       const isCompleted = ['screening_submitted', 'review_submitted'].includes(asg.status);
       const sub = asg.submission || {};
+      const subStatus = asg.submissionStatus || sub.status || '';
+      const isFormalEligible = !subStatus || FORMAL_REVIEW_ELIGIBLE_STATUSES.includes(subStatus);
+      const formalIneligibleReason = (!isScreening && !isFormalEligible) ? getFormalReviewIneligibleReason(subStatus) : '';
 
       return `
         <article class="card paper-card" style="display:flex;flex-direction:column;justify-content:space-between;border-top:4px solid ${isScreening ? 'var(--blue)' : 'var(--warm)'};">
@@ -3707,7 +4297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               <span class="id-chip">${e(asg.submissionId || sub.id)}</span>
               <div>
                 <span class="pill ${isScreening ? 'pill--info' : 'pill--ok'} small">${isScreening ? 'Type 1: Screening Only' : 'Type 2: Formal Review'}</span>
-                ${isCompleted ? '<span class="pill pill--ok small">Completed</span>' : '<span class="pill pill--warn small">Pending Review</span>'}
+                ${isCompleted ? '<span class="pill pill--ok small">Completed</span>' : (!isScreening && !isFormalEligible) ? '<span class="pill pill--warn small">Review Locked</span>' : '<span class="pill pill--warn small">Pending Review</span>'}
               </div>
             </div>
 
@@ -3721,6 +4311,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             </details>
 
             ${asg.instructions ? `<div class="notice notice--info small" style="margin-bottom:0.75rem;"><strong>Chair Instructions:</strong> ${e(asg.instructions)}</div>` : ''}
+            ${formalIneligibleReason ? `<div class="notice notice--warn small" style="margin-bottom:0.75rem;"><strong>Formal Review Unavailable:</strong> ${e(formalIneligibleReason)}</div>` : ''}
           </div>
 
           <div style="margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;">
@@ -3741,7 +4332,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                   ${isCompleted ? 'Edit Screening' : 'Submit Screening'}
                 </button>
               ` : `
-                <button type="button" class="btn btn--primary btn--sm btn-open-formal" data-asg-id="${e(asg.id)}" data-sub-id="${e(asg.submissionId || sub.id)}">
+                <button type="button" class="btn btn--primary btn--sm btn-open-formal" data-asg-id="${e(asg.id)}" data-sub-id="${e(asg.submissionId || sub.id)}"${isFormalEligible ? '' : ` disabled title="${e(formalIneligibleReason)}"`}>
                   ${isCompleted ? 'Edit Formal Review' : 'Write Formal Review'}
                 </button>
               `}
@@ -3859,6 +4450,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('reviewNotice').hidden = true;
 
     const asg = items.find(a => a.id === asgId);
+    const subStatus = asg?.submissionStatus || asg?.submission?.status || '';
+    const isFormalEligible = !subStatus || FORMAL_REVIEW_ELIGIBLE_STATUSES.includes(subStatus);
+    const submitBtn = document.getElementById('reviewSubmit');
+    const draftBtn = document.getElementById('reviewSaveDraft');
+    if (submitBtn) submitBtn.disabled = !isFormalEligible;
+    if (draftBtn) draftBtn.disabled = !isFormalEligible;
+    if (!isFormalEligible) {
+      const revNotice = document.getElementById('reviewNotice');
+      revNotice.textContent = getFormalReviewIneligibleReason(subStatus);
+      revNotice.hidden = false;
+    }
     const serverReview = asg?.formalReview || asg?.draftReview || asg?.myReview || {};
     let localDraft = null;
     try {
@@ -3985,6 +4587,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!confirm('Are you sure you want to submit your final review? Once submitted, the review will be forwarded for Track Chair approval.')) {
         return;
       }
+    }
+
+    const asg = items.find(a => a.id === currentReviewAssignmentId);
+    const subStatus = asg?.submissionStatus || asg?.submission?.status || '';
+    if (subStatus && !FORMAL_REVIEW_ELIGIBLE_STATUSES.includes(subStatus)) {
+      nBox.textContent = getFormalReviewIneligibleReason(subStatus);
+      nBox.hidden = false;
+      return;
     }
 
     const submitBtn = document.getElementById('reviewSubmit');

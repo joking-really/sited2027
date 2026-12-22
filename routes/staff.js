@@ -1,5 +1,6 @@
 // Complete Role-Based Conference & Paper Review Management System Staff APIs
 // Supports Admin, Track Chair, Reviewer, and Author workflows.
+// Changes: Delegated track matching to lib/trackReports.js, added Track Reports & Sharing/PDF endpoints, enforced FORMAL_REVIEW_ELIGIBLE_STATUSES on formal reviewer assignment, and synced full_paper_due -> under_review on bulk assignment.
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -16,7 +17,14 @@ const tracks = require('../lib/tracks');
 const committee = require('../lib/committee');
 const { logActivity, getLogs } = require('../lib/activityLogger');
 const { createNotification } = require('../lib/notifications');
-const { generateBlindPdf } = require('../lib/pdfGenerator');
+const { generateBlindPdf, generateTrackReportPdf } = require('../lib/pdfGenerator');
+const trackReports = require('../lib/trackReports');
+const {
+  trackMatches,
+  getUserTracks,
+  canonicalTrackMatches,
+  userMatchesAnyTrack
+} = trackReports;
 const conferenceSettings = require('../lib/conferenceSettings');
 const siteContent = require('../lib/siteContent');
 const knowledgeBase = require('../lib/ai/knowledgeBase');
@@ -160,55 +168,6 @@ function trackChairView(s) {
     ...C.STATUS[clean.status],
     fee: { ...clean.fee, ...C.FEES[clean.fee?.category || 'local-author'] }
   };
-}
-
-function trackMatches(chairTrack, submissionTheme) {
-  if (!chairTrack || !submissionTheme) return false;
-  const ct = String(chairTrack).trim().toLowerCase();
-  const st = String(submissionTheme).trim().toLowerCase();
-  if (ct === st) return true;
-  const ctBare = ct.replace(/^track\s*\d+[\.\:\-\)]?\s*/i, '').replace(/^\d+[\.\:\-\)]?\s*/, '').trim();
-  const stBare = st.replace(/^track\s*\d+[\.\:\-\)]?\s*/i, '').replace(/^\d+[\.\:\-\)]?\s*/, '').trim();
-  if (ctBare && stBare && ctBare === stBare) return true;
-  if (ctBare.length >= 6 && stBare.length >= 6 && (stBare.includes(ctBare) || ctBare.includes(stBare))) {
-    return true;
-  }
-  return false;
-}
-
-function getUserTracks(user) {
-  if (!user) return [];
-  const list = [];
-  if (Array.isArray(user.tracks)) list.push(...user.tracks);
-  if (Array.isArray(user.assignedTracks)) list.push(...user.assignedTracks);
-  if (typeof user.track === 'string' && user.track.trim()) list.push(user.track);
-  return [...new Set(list.map(t => String(t || '').trim()).filter(Boolean))];
-}
-
-function canonicalTrackMatches(trackA, trackB) {
-  if (!trackA || !trackB) return false;
-  if (trackMatches(trackA, trackB)) return true;
-  const allTracks = tracks.getTracks();
-  const findTrack = val => {
-    const low = String(val || '').trim().toLowerCase();
-    if (!low) return null;
-    return allTracks.find(t =>
-      String(t.id || '').toLowerCase() === low ||
-      String(t.no || '').toLowerCase() === low ||
-      String(t.slug || '').toLowerCase() === low ||
-      (Array.isArray(t.aliases) && t.aliases.some(a => String(a || '').toLowerCase() === low)) ||
-      trackMatches(t.title, val)
-    ) || null;
-  };
-  const ta = findTrack(trackA);
-  const tb = findTrack(trackB);
-  return Boolean(ta && tb && ta.id === tb.id);
-}
-
-function userMatchesAnyTrack(user, targetTracks) {
-  const uTracks = getUserTracks(user);
-  if (!uTracks.length || !Array.isArray(targetTracks) || !targetTracks.length) return false;
-  return uTracks.some(ut => targetTracks.some(tt => canonicalTrackMatches(ut, tt)));
 }
 
 function findTrackChairForSubmission(submission) {
@@ -456,6 +415,12 @@ function load(req) {
   }
 
   return item;
+}
+
+const FORMAL_REVIEW_ELIGIBLE_STATUSES = ['under_review', 'minor_revision', 'major_revision', 'full_paper_due'];
+
+function hasFullPaperFile(submission) {
+  return (submission?.files || []).some(f => f.kind === 'paper-pdf' || f.kind === 'paper-docx');
 }
 
 function expectStatus(item, allowed, message) {
@@ -1166,6 +1131,125 @@ router.get('/activity-logs', admin, (req, res) => {
 });
 
 // ==========================================
+// 4. TRACK REPORTS & SHARING APIs
+// ==========================================
+
+router.get('/track-reports', admin, (req, res) => {
+  const reports = trackReports.buildAllTrackReports();
+  res.json(reports);
+});
+
+router.get('/track-chair/my-reports', trackChair, (req, res) => {
+  const reports = trackReports.buildReportsForChairUser(req.user);
+  res.json(reports);
+});
+
+router.get('/track-reports/:trackId', trackChair, (req, res) => {
+  const track = trackReports.resolveTrackByIdOrSlug(req.params.trackId);
+  if (!track) throw httpError(404, 'Track not found.');
+  if (!trackReports.userIsChairOfTrack(req.user, track)) {
+    throw httpError(403, 'Access denied: you may only view reports for your assigned track.');
+  }
+  const report = trackReports.buildTrackReport(track);
+  res.json(report);
+});
+
+router.get('/track-reports/:trackId/pdf', trackChair, async (req, res, next) => {
+  try {
+    const track = trackReports.resolveTrackByIdOrSlug(req.params.trackId);
+    if (!track) throw httpError(404, 'Track not found.');
+    if (!trackReports.userIsChairOfTrack(req.user, track)) {
+      throw httpError(403, 'Access denied: you may only download reports for your assigned track.');
+    }
+
+    const report = trackReports.buildTrackReport(track);
+    const pdfBuf = await generateTrackReportPdf(report);
+    const safeTrackNo = String(track.no || track.id || 'track').replace(/[^a-zA-Z0-9_-]/g, '');
+
+    logActivity({
+      actor: req.user,
+      action: 'download_track_report_pdf',
+      targetType: 'track',
+      targetId: track.id,
+      details: `${req.user.role} ${req.user.username} downloaded PDF report for ${track.title}`
+    });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="SITED2027-Track-${safeTrackNo}-Report.pdf"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(pdfBuf);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/track-reports/:trackId/share', admin, (req, res) => {
+  const track = trackReports.resolveTrackByIdOrSlug(req.params.trackId);
+  if (!track) throw httpError(404, 'Track not found.');
+
+  const note = text(req.body?.note, 2000);
+  const allUsers = users.getUsers();
+  const chairInfo = trackReports.resolveTrackChairs(track, allUsers);
+  const reportBeforeShare = trackReports.buildTrackReport(track, { allUsers });
+
+  const share = trackReports.saveShareRecord(track, {
+    sharedBy: req.user.username,
+    sharedByName: req.user.name || req.user.username,
+    sharedToUsernames: chairInfo.chairUsernames,
+    sharedToNames: chairInfo.chairNames,
+    note,
+    summarySnapshot: {
+      totalAuthors: reportBeforeShare.stats.totalAuthors,
+      totalPapers: reportBeforeShare.stats.totalPapers,
+      completedReviews: reportBeforeShare.stats.completedReviews,
+      pendingReviews: reportBeforeShare.stats.pendingReviews
+    }
+  });
+
+  const actionVerb = share.isUpdate ? 'updated and re-shared' : 'shared';
+  const trackLabel = track.no ? `Track ${track.no}: ${track.title}` : track.title;
+
+  for (const chairUser of chairInfo.chairs) {
+    createNotification({
+      recipient: chairUser.username,
+      title: `${share.isUpdate ? 'Track Report Updated' : 'Track Report Shared'}: ${trackLabel}`,
+      message: `${req.user.name || 'Conference Admin'} ${actionVerb} your live track report (${reportBeforeShare.stats.totalPapers} papers, ${reportBeforeShare.stats.totalAuthors} authors).${note ? ` Note: ${note}` : ''}`,
+      link: '/dashboard?tcSection=report',
+      type: 'info'
+    });
+
+    const fullUser = allUsers.find(u => String(u.username || '').toLowerCase() === String(chairUser.username || '').toLowerCase());
+    if (fullUser) {
+      dispatchEmail(mailer.notifyTrackReportShared, {
+        track,
+        report: reportBeforeShare,
+        share,
+        recipientUser: fullUser
+      });
+    }
+  }
+
+  logActivity({
+    actor: req.user,
+    action: share.isUpdate ? 'reshare_track_report' : 'share_track_report',
+    targetType: 'track',
+    targetId: track.id,
+    details: `Admin ${actionVerb} report for ${trackLabel} with ${chairInfo.primaryChairName} (${chairInfo.chairUsernames.join(', ') || 'no user account linked'})`
+  });
+
+  const refreshedReport = trackReports.buildTrackReport(track, { allUsers });
+  res.json({
+    ok: true,
+    isUpdate: share.isUpdate,
+    message: chairInfo.chairs.length
+      ? `Track report ${actionVerb} with ${chairInfo.primaryChairName}.`
+      : `Track report saved as shared, but no active Track Chair user account is linked to this track yet.`,
+    share,
+    report: refreshedReport
+  });
+});
+
+// ==========================================
 // 5. TRACK CHAIR WORKFLOW APIs
 // ==========================================
 
@@ -1369,6 +1453,15 @@ router.post('/submissions/:id/assign-reviewer', trackChair, (req, res) => {
   const reviewerUsername = reviewerUser.username;
   const reviewerLower = reviewerUsername.toLowerCase();
 
+  if (type === 'formal_review' && !FORMAL_REVIEW_ELIGIBLE_STATUSES.includes(item.status)) {
+    throw httpError(
+      409,
+      item.status === 'abstract_review'
+        ? 'Formal reviewers can only be assigned after the abstract is approved or a full paper is requested. Use Screening Only during abstract review.'
+        : 'Formal reviewers can only be assigned while the paper is under review, awaiting full paper, or awaiting revision.'
+    );
+  }
+
   // Prevent Duplicate Assignment (case-insensitive)
   const isAlreadyAssigned = (item.reviewers || []).some(r => String(r).toLowerCase() === reviewerLower) ||
     (item.reviewerAssignments || []).some(a => String(a.reviewerUsername || '').toLowerCase() === reviewerLower);
@@ -1404,8 +1497,8 @@ router.post('/submissions/:id/assign-reviewer', trackChair, (req, res) => {
       s.reviewers.push(reviewerUsername);
     }
 
-    // Advance status to under_review if full paper is in
-    if (s.status === 'full_paper_due' && (s.files || []).some(f => f.kind === 'paper-pdf' || f.kind === 'paper-docx')) {
+    // Advance status to under_review when a formal reviewer is assigned and the full paper is already uploaded
+    if (type === 'formal_review' && s.status === 'full_paper_due' && hasFullPaperFile(s)) {
       s.status = 'under_review';
     }
 
@@ -1608,7 +1701,7 @@ router.post('/assignments/:id/screen', reviewer, (req, res) => {
 router.post('/assignments/:id/review', reviewer, (req, res) => {
   const item = load(req);
   ensureNotTerminal(item);
-  expectStatus(item, ['under_review', 'minor_revision', 'major_revision', 'full_paper_due'], 'Formal reviews can only be submitted while the paper is under review or awaiting revision.');
+  expectStatus(item, FORMAL_REVIEW_ELIGIBLE_STATUSES, 'Formal reviews can only be submitted while the paper is under review or awaiting revision.');
   const asgById = (item.reviewerAssignments || []).find(a => a.id === req.params.id);
   if (asgById && asgById.reviewerUsername !== req.user.username) {
     throw httpError(403, 'You are not assigned to this review assignment.');
@@ -2194,6 +2287,16 @@ router.post('/submissions/:id/reviewers', requireStaff('admin', 'track_chair'), 
     ...(item.reviewerAssignments || []).map(a => String(a.reviewerUsername || '').trim().toLowerCase())
   ].filter(Boolean));
 
+  const addingNewReviewers = reviewersList.some(r => !previouslyAssigned.has(r.toLowerCase()));
+  if (addingNewReviewers && !FORMAL_REVIEW_ELIGIBLE_STATUSES.includes(item.status)) {
+    throw httpError(
+      409,
+      item.status === 'abstract_review'
+        ? 'Formal reviewers can only be assigned after the abstract is approved or a full paper is requested.'
+        : 'Formal reviewers can only be assigned while the paper is under review, awaiting full paper, or awaiting revision.'
+    );
+  }
+
   const updated = store.update(item.id, s => {
     s.reviewers = reviewersList;
     if (!s.reviewerAssignments) s.reviewerAssignments = [];
@@ -2229,6 +2332,11 @@ router.post('/submissions/:id/reviewers', requireStaff('admin', 'track_chair'), 
       seen.add(lower);
       return true;
     });
+
+    // Synchronize status to under_review when formal reviewers are assigned and full paper is already uploaded
+    if (reviewersList.length > 0 && s.status === 'full_paper_due' && hasFullPaperFile(s)) {
+      s.status = 'under_review';
+    }
   });
 
   logActivity({
@@ -2261,7 +2369,7 @@ router.post('/submissions/:id/reviewers', requireStaff('admin', 'track_chair'), 
 router.post('/submissions/:id/reviews', reviewer, (req, res) => {
   const item = load(req);
   ensureNotTerminal(item);
-  expectStatus(item, ['under_review', 'minor_revision', 'major_revision', 'full_paper_due'], 'Formal reviews can only be submitted while the paper is under review or awaiting revision.');
+  expectStatus(item, FORMAL_REVIEW_ELIGIBLE_STATUSES, 'Formal reviews can only be submitted while the paper is under review or awaiting revision.');
 
   const isAssigned = (item.reviewers || []).includes(req.user.username) || 
                      (item.reviewerAssignments || []).some(a => a.reviewerUsername === req.user.username);

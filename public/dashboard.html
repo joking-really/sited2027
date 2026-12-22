@@ -4,7 +4,8 @@
 <!-- @head -->
 <title>Conference Portal Dashboard · SITED 2027</title>
 <meta name="robots" content="noindex">
-<script src="/dashboard.js?v=20261209" defer></script>
+<!-- Changes: Bumped dashboard.js version, added Admin Track Reports & Sharing tab/modals and Track Chair My Track Report workspace view. -->
+<script src="/dashboard.js?v=20261210" defer></script>
 </head>
 <body data-page="dashboard">
 <!-- @header -->
@@ -58,6 +59,10 @@
         <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="tracks" title="Dynamic Track Management">
           <span class="tab-label-full">Dynamic Track Management</span>
           <span class="tab-label-compact">Track Management</span>
+        </button>
+        <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="reports" title="Track Reports &amp; Sharing">
+          <span class="tab-label-full">Track Reports &amp; Sharing</span>
+          <span class="tab-label-compact">Track Reports</span>
         </button>
         <button type="button" class="btn btn--sm btn--ghost admin-tab-btn" data-admin-tab="committee" title="Organizing Committee Management">
           <span class="tab-label-full">Organizing Committee</span>
@@ -198,6 +203,44 @@
               </tr>
             </thead>
             <tbody id="trackRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Admin Tab 4A: Track Reports & Sharing -->
+      <section id="adminView_reports" class="admin-tab-view" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">Track Reports &amp; Sharing</h2>
+            <p class="muted" style="margin:0;">Inspect live per-track metrics, author and paper rosters, review progress, share/re-share reports with assigned Track Chairs, and export multi-page PDF reports.</p>
+          </div>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnRefreshTrackReports">Refresh Live Reports</button>
+        </div>
+
+        <div class="stats" id="adminReportSummaryStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.85rem;margin-bottom:1.25rem;"></div>
+
+        <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+          <input type="search" id="reportTrackSearch" placeholder="Search tracks by title, Track Chair, paper ID, or author..." style="flex:1;min-width:240px;">
+          <select id="reportShareFilter" style="min-width:190px;">
+            <option value="">All Share Statuses</option>
+            <option value="shared">Shared with Track Chair</option>
+            <option value="unshared">Not Yet Shared</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="min-width:210px;">Track &amp; Track Chair</th>
+                <th style="min-width:145px;">Authors &amp; Papers</th>
+                <th style="min-width:170px;">Submission Status Breakdown</th>
+                <th style="min-width:145px;">Reviewers &amp; Progress</th>
+                <th style="min-width:130px;">Sharing Status</th>
+                <th style="min-width:255px;text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="trackReportsRows"></tbody>
           </table>
         </div>
       </section>
@@ -999,47 +1042,136 @@
     <!-- ROLE 2: TRACK CHAIR DASHBOARD VIEW                       -->
     <!-- ======================================================== -->
     <div id="trackChairContainer" hidden>
-      <!-- Track Chair KPIs -->
-      <div class="stats" id="tcStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
-
-      <div class="toolbar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+      <!-- Track Chair Workspace / My Track Report View Switcher -->
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1.1rem;padding-bottom:0.85rem;border-bottom:1px solid var(--line);">
         <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-          <button type="button" class="btn btn--primary btn--sm" id="btnTcAddReviewer">+ Add Reviewer</button>
-          <button type="button" class="btn btn--ghost btn--sm" id="btnTcViewReviewers">Track Reviewers</button>
-          <button type="button" class="btn btn--warm btn--sm" id="btnTcToolbarReminder">Send Reminder</button>
+          <button type="button" class="btn btn--primary btn--sm" id="btnTcTabWorkspace">Paper Workspace</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btnTcTabReport" style="display:inline-flex;align-items:center;gap:0.4rem;">
+            <span>My Track Report</span>
+            <span id="tcReportShareBadge" class="pill pill--info small" hidden>Shared</span>
+          </button>
         </div>
         <span id="tcTrackBadgeInfo" class="muted small"></span>
       </div>
 
-      <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
-        <input type="search" id="tcSearch" placeholder="Search track papers by title, author, or ID" style="flex:1;min-width:240px;">
-        <select id="tcFilterStage">
-          <option value="">All Workflow Stages</option>
-          <option value="abstract_review">1. Pending Abstract Screening</option>
-          <option value="full_paper_due">2. Abstract Approved (Awaiting Paper)</option>
-          <option value="under_review">3. Full Paper Under Review</option>
-          <option value="ready_for_recommendation">4. Ready for Chair Recommendation</option>
-          <option value="decided">5. Decided</option>
-        </select>
+      <div id="tcWorkspacePanel">
+        <!-- Track Chair KPIs -->
+        <div class="stats" id="tcStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
+
+        <div class="toolbar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+            <button type="button" class="btn btn--primary btn--sm" id="btnTcAddReviewer">+ Add Reviewer</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="btnTcViewReviewers">Track Reviewers</button>
+            <button type="button" class="btn btn--warm btn--sm" id="btnTcToolbarReminder">Send Reminder</button>
+          </div>
+        </div>
+
+        <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
+          <input type="search" id="tcSearch" placeholder="Search track papers by title, author, or ID" style="flex:1;min-width:240px;">
+          <select id="tcFilterStage">
+            <option value="">All Workflow Stages</option>
+            <option value="abstract_review">1. Pending Abstract Screening</option>
+            <option value="full_paper_due">2. Abstract Approved (Awaiting Paper)</option>
+            <option value="under_review">3. Full Paper Under Review</option>
+            <option value="ready_for_recommendation">4. Ready for Chair Recommendation</option>
+            <option value="decided">5. Decided</option>
+          </select>
+        </div>
+
+        <!-- Abstract-First Submissions Table -->
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:95px;">ID</th>
+                <th style="min-width:170px;">Paper Title</th>
+                <th style="width:130px;">Corresponding Author</th>
+                <th style="width:95px;">Submission Date</th>
+                <th style="width:105px;">Abstract Status</th>
+                <th style="width:120px;">Reviewers</th>
+                <th style="min-width:190px;text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tcRows"></tbody>
+          </table>
+        </div>
       </div>
 
-      <!-- Abstract-First Submissions Table -->
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th style="width:95px;">ID</th>
-              <th style="min-width:170px;">Paper Title</th>
-              <th style="width:130px;">Corresponding Author</th>
-              <th style="width:95px;">Submission Date</th>
-              <th style="width:105px;">Abstract Status</th>
-              <th style="width:120px;">Reviewers</th>
-              <th style="min-width:190px;text-align:right;">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="tcRows"></tbody>
-        </table>
-      </div>
+      <!-- My Track Report Section (Track-Scoped at Backend & UI) -->
+      <section id="tcReportPanel" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">My Track Report</h2>
+            <p id="tcReportMeta" class="muted small" style="margin:0;">Live statistics, author directory, submission statuses, and peer review progress strictly for your assigned track.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+            <select id="tcReportTrackSelect" hidden style="min-width:220px;"></select>
+            <button type="button" class="btn btn--ghost btn--sm" id="btnTcRefreshReport">Refresh Report</button>
+            <a href="#" class="btn btn--primary btn--sm" id="btnTcDownloadReportPdf" target="_blank">Download PDF Report</a>
+          </div>
+        </div>
+
+        <div id="tcReportShareBanner" class="notice notice--info" hidden style="margin-bottom:1.15rem;"></div>
+
+        <div class="stats" id="tcReportKpiGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:0.85rem;margin-bottom:1.5rem;"></div>
+
+        <div class="panel" style="margin-bottom:1.5rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
+            <h3 style="margin:0;">Submitted Papers &amp; Review Progress</h3>
+            <input type="search" id="tcReportPaperSearch" placeholder="Filter by Paper ID, title, author, status..." style="min-width:230px;max-width:340px;flex:1;">
+          </div>
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width:105px;">Paper ID</th>
+                  <th style="min-width:190px;">Paper Title</th>
+                  <th style="min-width:170px;">Author &amp; Email</th>
+                  <th style="width:105px;">Submitted</th>
+                  <th style="width:130px;">Status</th>
+                  <th style="min-width:175px;">Reviewers &amp; Progress</th>
+                </tr>
+              </thead>
+              <tbody id="tcReportPapersRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:1.5rem;">
+          <h3 style="margin:0 0 0.85rem;">Track Authors Directory</h3>
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="min-width:160px;">Author Name</th>
+                  <th style="min-width:175px;">Email</th>
+                  <th style="min-width:165px;">Role &amp; Affiliation</th>
+                  <th style="min-width:150px;">Paper ID(s)</th>
+                </tr>
+              </thead>
+              <tbody id="tcReportAuthorsRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin:0 0 0.85rem;">Track Reviewers Workload</h3>
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="min-width:160px;">Reviewer</th>
+                  <th style="min-width:170px;">Affiliation</th>
+                  <th style="width:95px;text-align:center;">Assigned</th>
+                  <th style="width:105px;text-align:center;">Completed</th>
+                  <th style="width:95px;text-align:center;">Pending</th>
+                </tr>
+              </thead>
+              <tbody id="tcReportReviewersRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- ======================================================== -->
@@ -1365,6 +1497,59 @@
     <button type="button" class="btn btn--primary btn--sm" id="btnTcListToAddReviewer">+ Add Reviewer</button>
     <button type="button" class="btn btn--ghost btn--sm" data-close>Close</button>
   </div>
+</dialog>
+
+<!-- 4e. Admin: Detailed Track Report Modal -->
+<dialog class="modal" id="trackReportModal" style="max-width:64rem;width:calc(100vw - 2rem);padding:1.75rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:0.85rem;">
+    <div>
+      <span class="pill pill--info small" id="trModalTrackNoBadge">Track Report</span>
+      <h2 id="trModalTitle" style="margin:0.3rem 0 0.2rem;font-size:1.35rem;">Track Report Details</h2>
+      <p id="trModalChairLine" class="muted small" style="margin:0;"></p>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+
+  <div id="trModalShareNotice" class="notice notice--info small" hidden style="margin-bottom:1rem;"></div>
+
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.65rem;margin-bottom:1rem;">
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+      <button type="button" class="btn btn--primary btn--sm" id="btnModalShareTrackReport">Share with Track Chair</button>
+      <a href="#" class="btn btn--warm btn--sm" id="btnModalDownloadTrackReportPdf" target="_blank">Download PDF</a>
+    </div>
+    <span id="trModalGeneratedAt" class="muted small"></span>
+  </div>
+
+  <div id="trModalBody" style="max-height:66vh;overflow-y:auto;padding-right:0.25rem;"></div>
+
+  <div class="form-actions" style="display:flex;justify-content:flex-end;margin-top:1rem;">
+    <button type="button" class="btn btn--ghost btn--sm" data-close>Close</button>
+  </div>
+</dialog>
+
+<!-- 4f. Admin: Share / Re-Share Track Report with Track Chair Modal -->
+<dialog class="modal" id="shareTrackReportModal" style="max-width:34rem;padding:1.75rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+    <div>
+      <span class="pill pill--info small" id="shareReportBadge">Share Report</span>
+      <h3 id="shareReportHeading" style="margin:0.25rem 0 0;">Share Track Report with Track Chair</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <p id="shareReportTargetLine" class="small" style="margin:0 0 0.75rem;font-weight:600;"></p>
+  <div id="shareReportPrevInfo" class="notice notice--info small" hidden style="margin-bottom:0.85rem;"></div>
+  <div id="shareReportNotice" class="notice notice--bad small" hidden style="margin-bottom:0.85rem;"></div>
+  <form id="shareTrackReportForm" novalidate>
+    <input type="hidden" id="shareReportTrackId" value="">
+    <div class="field">
+      <label for="shareReportNote">Note for Track Chair <span class="muted small">(Optional)</span></label>
+      <textarea id="shareReportNote" rows="3" maxlength="2000" placeholder="Optional highlights, review targets, or follow-up instructions for the Track Chair..."></textarea>
+    </div>
+    <div class="form-actions" style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.15rem;">
+      <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+      <button type="submit" class="btn btn--primary" id="btnConfirmShareTrackReport">Share Report</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- 5. Author Paper Tracking & Upload Drawer -->

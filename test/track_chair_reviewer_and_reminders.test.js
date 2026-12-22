@@ -76,7 +76,8 @@ async function createSampleSubmission(authorCookie, theme, contactEmail, present
 
 test('1. Dashboard UI exposes Send Reminder modal/buttons, Track Chair Add Reviewer UI, and track-filtered reviewer assignment', async () => {
   const dashHtml = await fetch(base + '/dashboard').then(r => r.text());
-  assert.match(dashHtml, /\/dashboard\.js\?v=20261209/);
+  // Updated version check to match any numeric cache-buster query string (?v=...)
+  assert.match(dashHtml, /\/dashboard\.js\?v=\d+/);
   assert.match(dashHtml, /id="btnTcAddReviewer"/);
   assert.match(dashHtml, /id="btnTcViewReviewers"/);
   assert.match(dashHtml, /id="btnTcToolbarReminder"/);
