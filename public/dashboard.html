@@ -4,7 +4,7 @@
 <!-- @head -->
 <title>Conference Portal Dashboard · SITED 2027</title>
 <meta name="robots" content="noindex">
-<!-- Changes: Bumped dashboard.js version, added Admin Track Reports & Sharing tab/modals and Track Chair My Track Report workspace view. -->
+<!-- Changes: Added Export All Tracks (PDF & Excel .xlsx), consolidated report preview/export & bulk share UI, multi-select track checkboxes, Track Chair scope switcher, accessible reset password modal, pagination bars, and Track No placeholder update. -->
 <script src="/dashboard.js?v=20261210" defer></script>
 </head>
 <body data-page="dashboard">
@@ -116,6 +116,7 @@
             <tbody id="rows"></tbody>
           </table>
         </div>
+        <div id="adminSubmissionsPager" class="toolbar" style="display:flex;justify-content:space-between;align-items:center;margin-top:0.75rem;flex-wrap:wrap;gap:0.5rem;"></div>
       </section>
 
       <!-- Admin Tab 2: System Overview & Stats -->
@@ -151,6 +152,9 @@
             <option value="reviewer">Reviewers</option>
             <option value="admin">Administrators</option>
           </select>
+          <select id="userTrackFilter" style="min-width:185px;">
+            <option value="">All Tracks</option>
+          </select>
           <select id="userStatusFilter">
             <option value="">All Statuses</option>
             <option value="active">Active Only</option>
@@ -176,6 +180,7 @@
             <tbody id="userRows"></tbody>
           </table>
         </div>
+        <div id="adminUsersPager" style="display:flex;justify-content:space-between;align-items:center;margin-top:0.75rem;flex-wrap:wrap;gap:0.5rem;"></div>
       </section>
 
       <!-- Admin Tab 4: Dynamic Track Management -->
@@ -209,35 +214,76 @@
 
       <!-- Admin Tab 4A: Track Reports & Sharing -->
       <section id="adminView_reports" class="admin-tab-view" hidden>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.1rem;">
           <div>
-            <h2 style="margin:0 0 0.25rem;">Track Reports &amp; Sharing</h2>
-            <p class="muted" style="margin:0;">Inspect live per-track metrics, author and paper rosters, review progress, share/re-share reports with assigned Track Chairs, and export multi-page PDF reports.</p>
+            <h2 style="margin:0 0 0.25rem;">Track Reports &amp; Consolidated Export</h2>
+            <p class="muted" style="margin:0;">Preview consolidated or track-wise summaries, filter submissions, share/bulk-share reports with Track Chairs, and export PDF or Excel (.xlsx).</p>
           </div>
-          <button type="button" class="btn btn--ghost btn--sm" id="btnRefreshTrackReports">Refresh Live Reports</button>
+          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
+            <button type="button" class="btn btn--ghost btn--sm" id="btnRefreshTrackReports">Refresh Live Reports</button>
+            <button type="button" class="btn btn--primary btn--sm" id="btnPreviewConsolidatedReport">Preview Consolidated Summary</button>
+            <a href="/api/staff/track-reports/all/pdf" class="btn btn--warm btn--sm" id="btnExportAllTracksPdf" target="_blank">Download All Tracks Report (PDF)</a>
+            <a href="/api/staff/track-reports/all/xlsx" class="btn btn--primary btn--sm" id="btnExportAllTracksXlsx" target="_blank">Download All Tracks Report (Excel .xlsx)</a>
+            <a href="/api/staff/reports/export?format=pdf" class="btn btn--ghost btn--sm" id="btnExportConsolidatedPdf" target="_blank">Filtered PDF</a>
+            <a href="/api/staff/reports/export?format=xlsx" class="btn btn--ghost btn--sm" id="btnExportConsolidatedXlsx" target="_blank">Filtered Excel (.xlsx)</a>
+            <button type="button" class="btn btn--ghost btn--sm" id="btnBulkShareReports">Bulk Share Selected</button>
+          </div>
         </div>
 
-        <div class="stats" id="adminReportSummaryStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.85rem;margin-bottom:1.25rem;"></div>
+        <div class="stats" id="adminReportSummaryStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.85rem;margin-bottom:1.15rem;"></div>
 
-        <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
-          <input type="search" id="reportTrackSearch" placeholder="Search tracks by title, Track Chair, paper ID, or author..." style="flex:1;min-width:240px;">
-          <select id="reportShareFilter" style="min-width:190px;">
-            <option value="">All Share Statuses</option>
-            <option value="shared">Shared with Track Chair</option>
-            <option value="unshared">Not Yet Shared</option>
-          </select>
+        <div class="panel" style="padding:0.9rem 1rem;margin-bottom:1rem;border:1px solid var(--line);border-radius:10px;background:var(--tint);">
+          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;margin-bottom:0.65rem;">
+            <input type="search" id="reportTrackSearch" placeholder="Search tracks, Track Chair, paper ID, title, or author..." style="flex:1;min-width:220px;">
+            <select id="reportShareFilter" style="min-width:165px;">
+              <option value="">All Share Statuses</option>
+              <option value="shared">Shared with Track Chair</option>
+              <option value="unshared">Not Yet Shared</option>
+            </select>
+            <select id="reportStatusFilter" style="min-width:165px;">
+              <option value="">All Submission Statuses</option>
+              <option value="abstract_review">Abstract Review</option>
+              <option value="full_paper_due">Awaiting Full Paper</option>
+              <option value="under_review">Under Review</option>
+              <option value="minor_revision">Minor Revision</option>
+              <option value="major_revision">Major Revision</option>
+              <option value="accepted">Accepted</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <select id="reportReviewerStatusFilter" style="min-width:165px;">
+              <option value="">All Reviewer Progress</option>
+              <option value="unassigned">Unassigned Papers</option>
+              <option value="pending">Reviews Pending</option>
+              <option value="completed">Reviews Completed</option>
+            </select>
+            <select id="reportFullPaperFilter" style="min-width:145px;">
+              <option value="">All Paper Types</option>
+              <option value="true">Has Full Paper</option>
+              <option value="false">Abstract Only</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <div class="small muted"><strong>Track Scope Filter (Export &amp; Bulk Share):</strong> <span id="reportSelectedTracksSummary">All Tracks</span></div>
+            <div style="display:flex;gap:0.4rem;">
+              <button type="button" class="btn btn--ghost btn--sm" id="btnSelectAllReportTracks">Select All</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="btnClearReportTracks">Clear Selection</button>
+            </div>
+          </div>
+          <div id="reportTrackCheckboxes" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.55rem;max-height:7.5rem;overflow-y:auto;"></div>
         </div>
 
         <div class="table-wrap">
           <table class="table">
             <thead>
               <tr>
-                <th style="min-width:210px;">Track &amp; Track Chair</th>
+                <th style="width:34px;text-align:center;"><input type="checkbox" id="chkAllReportRows" aria-label="Select all tracks"></th>
+                <th style="min-width:210px;">Track &amp; Track Chair(s)</th>
                 <th style="min-width:145px;">Authors &amp; Papers</th>
                 <th style="min-width:170px;">Submission Status Breakdown</th>
                 <th style="min-width:145px;">Reviewers &amp; Progress</th>
                 <th style="min-width:130px;">Sharing Status</th>
-                <th style="min-width:255px;text-align:right;">Actions</th>
+                <th style="min-width:270px;text-align:right;">Actions</th>
               </tr>
             </thead>
             <tbody id="trackReportsRows"></tbody>
@@ -309,6 +355,7 @@
             <tbody id="activityLogRows"></tbody>
           </table>
         </div>
+        <div id="adminLogsPager" style="display:flex;justify-content:space-between;align-items:center;margin-top:0.75rem;flex-wrap:wrap;gap:0.5rem;"></div>
       </section>
 
       <!-- Admin Tab: Contact Queries -->
@@ -354,6 +401,7 @@
             <tbody id="contactQueryRows"></tbody>
           </table>
         </div>
+        <div id="adminQueriesPager" style="display:flex;justify-content:space-between;align-items:center;margin-top:0.75rem;flex-wrap:wrap;gap:0.5rem;"></div>
       </section>
 
       <!-- Admin Tab 6: AI Chatbot Control Center -->
@@ -1051,12 +1099,16 @@
             <span id="tcReportShareBadge" class="pill pill--info small" hidden>Shared</span>
           </button>
         </div>
-        <span id="tcTrackBadgeInfo" class="muted small"></span>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+          <select id="tcScopeSelect" aria-label="Track Scope Switcher" style="min-width:240px;" hidden></select>
+          <span id="tcTrackBadgeInfo" class="muted small"></span>
+        </div>
       </div>
 
       <div id="tcWorkspacePanel">
         <!-- Track Chair KPIs -->
         <div class="stats" id="tcStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
+        <div id="tcTrackSummaryStrip" hidden style="display:flex;flex-wrap:wrap;gap:0.5rem;margin:-0.65rem 0 1.25rem;"></div>
 
         <div class="toolbar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
           <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
@@ -1067,7 +1119,7 @@
         </div>
 
         <div class="toolbar" style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
-          <input type="search" id="tcSearch" placeholder="Search track papers by title, author, or ID" style="flex:1;min-width:240px;">
+          <input type="search" id="tcSearch" placeholder="Search track papers by title, author, track, or ID" style="flex:1;min-width:240px;">
           <select id="tcFilterStage">
             <option value="">All Workflow Stages</option>
             <option value="abstract_review">1. Pending Abstract Screening</option>
@@ -1084,7 +1136,8 @@
             <thead>
               <tr>
                 <th style="width:95px;">ID</th>
-                <th style="min-width:170px;">Paper Title</th>
+                <th style="min-width:165px;">Paper Title</th>
+                <th style="width:140px;">Track</th>
                 <th style="width:130px;">Corresponding Author</th>
                 <th style="width:95px;">Submission Date</th>
                 <th style="width:105px;">Abstract Status</th>
@@ -1102,12 +1155,13 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
           <div>
             <h2 style="margin:0 0 0.25rem;">My Track Report</h2>
-            <p id="tcReportMeta" class="muted small" style="margin:0;">Live statistics, author directory, submission statuses, and peer review progress strictly for your assigned track.</p>
+            <p id="tcReportMeta" class="muted small" style="margin:0;">Live statistics, author directory, submission statuses, and peer review progress strictly for your assigned track(s).</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-            <select id="tcReportTrackSelect" hidden style="min-width:220px;"></select>
+            <select id="tcReportTrackSelect" hidden style="min-width:240px;"></select>
             <button type="button" class="btn btn--ghost btn--sm" id="btnTcRefreshReport">Refresh Report</button>
             <a href="#" class="btn btn--primary btn--sm" id="btnTcDownloadReportPdf" target="_blank">Download PDF Report</a>
+            <a href="#" class="btn btn--warm btn--sm" id="btnTcDownloadReportXlsx" target="_blank">Download Excel (.xlsx)</a>
           </div>
         </div>
 
@@ -1115,21 +1169,42 @@
 
         <div class="stats" id="tcReportKpiGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:0.85rem;margin-bottom:1.5rem;"></div>
 
+        <div id="tcReportTrackBreakdownPanel" class="panel" hidden style="margin-bottom:1.5rem;">
+          <h3 style="margin:0 0 0.75rem;">Track-by-Track Summary (Assigned Tracks)</h3>
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="min-width:200px;">Track</th>
+                  <th style="width:90px;text-align:center;">Papers</th>
+                  <th style="width:90px;text-align:center;">Full Papers</th>
+                  <th style="width:90px;text-align:center;">Authors</th>
+                  <th style="width:120px;text-align:center;">Under Review</th>
+                  <th style="width:105px;text-align:center;">Approved</th>
+                  <th style="width:125px;text-align:center;">Reviews Done / Pending</th>
+                </tr>
+              </thead>
+              <tbody id="tcReportTrackBreakdownRows"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="panel" style="margin-bottom:1.5rem;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
             <h3 style="margin:0;">Submitted Papers &amp; Review Progress</h3>
-            <input type="search" id="tcReportPaperSearch" placeholder="Filter by Paper ID, title, author, status..." style="min-width:230px;max-width:340px;flex:1;">
+            <input type="search" id="tcReportPaperSearch" placeholder="Filter by Paper ID, title, author, track, status..." style="min-width:230px;max-width:340px;flex:1;">
           </div>
           <div class="table-wrap" style="margin-bottom:0;">
             <table class="table">
               <thead>
                 <tr>
                   <th style="width:105px;">Paper ID</th>
-                  <th style="min-width:190px;">Paper Title</th>
-                  <th style="min-width:170px;">Author &amp; Email</th>
+                  <th style="min-width:185px;">Paper Title</th>
+                  <th style="width:135px;">Track</th>
+                  <th style="min-width:165px;">Author &amp; Email</th>
                   <th style="width:105px;">Submitted</th>
-                  <th style="width:130px;">Status</th>
-                  <th style="min-width:175px;">Reviewers &amp; Progress</th>
+                  <th style="width:125px;">Status</th>
+                  <th style="min-width:170px;">Reviewers &amp; Progress</th>
                 </tr>
               </thead>
               <tbody id="tcReportPapersRows"></tbody>
@@ -1516,6 +1591,7 @@
     <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
       <button type="button" class="btn btn--primary btn--sm" id="btnModalShareTrackReport">Share with Track Chair</button>
       <a href="#" class="btn btn--warm btn--sm" id="btnModalDownloadTrackReportPdf" target="_blank">Download PDF</a>
+      <a href="#" class="btn btn--ghost btn--sm" id="btnModalDownloadTrackReportXlsx" target="_blank">Download Excel (.xlsx)</a>
     </div>
     <span id="trModalGeneratedAt" class="muted small"></span>
   </div>
@@ -1525,6 +1601,59 @@
   <div class="form-actions" style="display:flex;justify-content:flex-end;margin-top:1rem;">
     <button type="button" class="btn btn--ghost btn--sm" data-close>Close</button>
   </div>
+</dialog>
+
+<!-- 4g. Admin: Consolidated Multi-Track Report Summary Modal -->
+<dialog class="modal" id="consolidatedReportModal" style="max-width:68rem;width:calc(100vw - 2rem);padding:1.75rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:0.85rem;">
+    <div>
+      <span class="pill pill--info small" id="crModalScopeBadge">Consolidated Summary</span>
+      <h2 id="crModalTitle" style="margin:0.3rem 0 0.2rem;font-size:1.35rem;">Consolidated Conference Report</h2>
+      <p id="crModalMeta" class="muted small" style="margin:0;"></p>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.65rem;margin-bottom:1rem;">
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+      <a href="/api/staff/reports/export?format=pdf" class="btn btn--warm btn--sm" id="btnCrDownloadPdf" target="_blank">Download Consolidated PDF</a>
+      <a href="/api/staff/reports/export?format=xlsx" class="btn btn--primary btn--sm" id="btnCrDownloadXlsx" target="_blank">Download Consolidated Excel (.xlsx)</a>
+    </div>
+    <span id="crModalGeneratedAt" class="muted small"></span>
+  </div>
+
+  <div id="crModalBody" style="max-height:66vh;overflow-y:auto;padding-right:0.25rem;"></div>
+
+  <div class="form-actions" style="display:flex;justify-content:flex-end;margin-top:1rem;">
+    <button type="button" class="btn btn--ghost btn--sm" data-close>Close</button>
+  </div>
+</dialog>
+
+<!-- 4h. Admin: Accessible Reset Password Modal -->
+<dialog class="modal" id="resetPasswordModal" style="max-width:30rem;padding:1.75rem;border-radius:12px;border:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+    <div>
+      <span class="id-chip" id="resetPwUsernameChip">username</span>
+      <h3 style="margin:0.25rem 0 0;">Reset User Password</h3>
+    </div>
+    <button class="dialog__close" type="button" data-close aria-label="Close">&times;</button>
+  </div>
+  <div id="resetPwNotice" class="notice notice--bad small" hidden style="margin-bottom:0.85rem;"></div>
+  <form id="resetPasswordForm" novalidate>
+    <input type="hidden" id="resetPwUsername" value="">
+    <div class="field">
+      <label for="resetPwNewPassword">New Password (min 6 characters) <span class="req">*</span></label>
+      <input type="password" id="resetPwNewPassword" required minlength="6" autocomplete="new-password" placeholder="Enter new password">
+    </div>
+    <div class="field">
+      <label for="resetPwConfirmPassword">Confirm New Password <span class="req">*</span></label>
+      <input type="password" id="resetPwConfirmPassword" required minlength="6" autocomplete="new-password" placeholder="Re-enter password">
+    </div>
+    <div class="form-actions" style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1.15rem;">
+      <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+      <button type="submit" class="btn btn--primary" id="btnConfirmResetPw">Update Password</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- 4f. Admin: Share / Re-Share Track Report with Track Chair Modal -->
@@ -1736,8 +1865,9 @@
       </div>
     </div>
     <div class="field" id="userTrackField">
-      <label for="newUserTracks">Assigned Conference Track</label>
-      <select id="newUserTracks" style="width:100%;"></select>
+      <label>Assigned Conference Track(s)</label>
+      <div id="newUserTracks" style="max-height:11.5rem;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:0.55rem 0.7rem;display:grid;gap:0.35rem;background:var(--paper);"></div>
+      <p class="hint small" style="margin:0.25rem 0 0;">Select one or multiple tracks for Track Chair (or Reviewer specialty) using this single account.</p>
     </div>
     <div class="form-actions" style="margin-top:1.5rem;">
       <button class="btn btn--primary btn--full" type="submit">Create User Account</button>
@@ -1814,15 +1944,17 @@
         <input type="text" id="editUserDept">
       </div>
     </div>
-    <div class="form-row">
-      <div class="field">
-        <label for="editUserCountry">Country</label>
-        <input type="text" id="editUserCountry" placeholder="Pakistan">
+    <div class="field">
+      <label for="editUserCountry">Country</label>
+      <input type="text" id="editUserCountry" placeholder="Pakistan">
+    </div>
+    <div class="field">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+        <label style="margin:0;">Assigned Conference Track(s)</label>
+        <button type="button" class="btn btn--ghost btn--sm" id="btnClearEditUserTracks">Clear All</button>
       </div>
-      <div class="field">
-        <label for="editUserTracks">Assigned Conference Track</label>
-        <select id="editUserTracks" style="width:100%;"></select>
-      </div>
+      <div id="editUserTracks" style="max-height:11.5rem;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:0.55rem 0.7rem;display:grid;gap:0.35rem;background:var(--paper);"></div>
+      <p class="hint small" style="margin:0.25rem 0 0;">Check or uncheck individual tracks without removing the account. Updates sync automatically with Track Management.</p>
     </div>
     <div class="field">
       <label for="editUserScholarUrl">Google Scholar / Profile URL</label>
@@ -1858,7 +1990,7 @@
     <div class="form-row">
       <div class="field" style="max-width:6rem;">
         <label for="trackNo">Track No</label>
-        <input type="text" id="trackNo" placeholder="11">
+        <input type="text" id="trackNo" placeholder="13">
       </div>
       <div class="field">
         <label for="trackTitle">Track Title <span class="req">*</span></label>
@@ -1868,13 +2000,17 @@
     </div>
     <div class="form-row">
       <div class="field">
-        <label for="trackChairName">Track Chair Name</label>
-        <input type="text" id="trackChairName" placeholder="e.g. Dr. Ayesha Khan">
+        <label for="trackChairName">Track Chair Name(s)</label>
+        <input type="text" id="trackChairName" placeholder="e.g. Dr. Zaigham">
       </div>
       <div class="field">
-        <label for="trackChairUser">Assigned Chair User Account</label>
+        <label for="trackChairUser">Primary Chair Account</label>
         <select id="trackChairUser"></select>
       </div>
+    </div>
+    <div class="field" style="margin-bottom:0.85rem;">
+      <label>All Assigned Chair Accounts (Supports Multi-Track / Co-Chairs)</label>
+      <div id="trackChairUsersBox" style="max-height:8.5rem;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:0.45rem 0.65rem;display:grid;gap:0.3rem;background:var(--paper);"></div>
     </div>
     <div class="field" style="background:var(--tint);padding:1rem;border-radius:8px;border:1px dashed var(--line);margin:1rem 0;">
       <label style="font-weight:600;display:block;margin-bottom:0.5rem;">Track Picture / Theme Banner</label>

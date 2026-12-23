@@ -1,3 +1,5 @@
+// Authentication, profile, and password recovery APIs.
+// Changes: Removed reset token exposure from /forgot-password HTTP response (sent via SMTP) and included tracks/trackIds in /profile.
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -7,6 +9,7 @@ const users = require('../lib/users');
 const { text, isEmail, httpError } = require('../lib/validate');
 const { logActivity } = require('../lib/activityLogger');
 const { getNotificationsForUser, markAsRead, markAllAsRead, createNotification } = require('../lib/notifications');
+const mailer = require('../lib/mailer');
 
 const router = express.Router();
 
@@ -225,9 +228,18 @@ router.post('/forgot-password', (req, res) => {
     createNotification({
       recipient: resetData.username,
       title: 'Password Reset Request',
-      message: `A password reset token was requested. Use token: ${resetData.token}`,
+      message: 'A password reset was requested for your account.',
       type: 'warning'
     });
+    if (typeof mailer.sendMail === 'function' && mailer.isSmtpConfigured?.()) {
+      Promise.resolve(mailer.sendMail({
+        to: resetData.email,
+        subject: '[SITED 2027] Password Reset Instructions',
+        text: `Dear ${resetData.name},\n\nUse this one-hour password reset token in the SITED 2027 portal: ${resetData.token}\n\nIf you did not request this, please ignore this message.`,
+        html: `<p>Dear ${mailer.escapeHtml(resetData.name)},</p><p>Use this one-hour password reset token in the SITED 2027 portal:</p><p><code>${mailer.escapeHtml(resetData.token)}</code></p><p>If you did not request this, please ignore this message.</p>`,
+        meta: { kind: 'password_reset' }
+      })).catch(() => {});
+    }
     logActivity({
       actor: { username: resetData.username, role: 'system' },
       action: 'forgot_password_request',
@@ -237,12 +249,10 @@ router.post('/forgot-password', (req, res) => {
     });
   }
 
-  // Always return success for security (prevent email enumeration)
+  // Always return uniform response without leaking plaintext reset tokens in HTTP JSON
   res.json({
     ok: true,
-    message: 'If an account with that email exists, password reset instructions have been generated.',
-    // For demo/testing convenience, include token in response if available:
-    token: resetData ? resetData.token : null
+    message: 'If an account with that email exists, password reset instructions have been sent to your registered email address.'
   });
 });
 
@@ -293,7 +303,9 @@ router.get('/profile', (req, res) => {
     ...safe,
     avatar: safe.avatar || sessionUser.avatar || '',
     role: sessionUser.role,
-    username: sessionUser.username
+    username: sessionUser.username,
+    tracks: sessionUser.tracks || safe.tracks || [],
+    trackIds: sessionUser.trackIds || safe.trackIds || []
   });
 });
 

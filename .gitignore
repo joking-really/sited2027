@@ -16,6 +16,8 @@ data/chatbot_conversations.json
 data/contact_queries.json
 data/notifications.json
 data/submissions.json
+data/track_reports.json
+data/backups/
 
 # Uploaded user files
 uploads/*

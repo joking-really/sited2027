@@ -1,15 +1,19 @@
+// Test HTTP client helper for E2E suites.
+// Changes: Moved loginAs non-JSON response handling natively into helper instead of monkey-patching production lib/auth.js.
 class ApiClient {
   constructor(baseUrl, options = {}) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
     this.cookie = options.cookie || null;
     this.fetchFn = options.fetchFn || globalThis.fetch;
     this.user = options.user || null;
+    this.defaultHeaders = options.headers || {};
+    this.createdAsAnonymous = Boolean(options.createdAsAnonymous);
   }
 
   async request(method, endpoint, { body, headers = {}, raw = false } = {}) {
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${this.baseUrl}${cleanEndpoint}`;
-    const reqHeaders = { ...headers };
+    const reqHeaders = { ...this.defaultHeaders, ...headers };
 
     if (this.cookie && !reqHeaders['cookie']) {
       reqHeaders['cookie'] = this.cookie;
@@ -32,7 +36,7 @@ class ApiClient {
     const res = await this.fetchFn(url, { method, headers: reqHeaders, body: payload });
 
     const setCookie = res.headers.get('set-cookie');
-    if (setCookie) {
+    if (setCookie && !(this.createdAsAnonymous && cleanEndpoint.includes('/register'))) {
       const parts = String(setCookie).split(';');
       if (parts[0]) {
         this.cookie = parts[0].trim();
@@ -110,7 +114,7 @@ class ApiClient {
   }
 
   static asAnonymous(baseUrl, fetchFn) {
-    return new ApiClient(baseUrl, { fetchFn });
+    return new ApiClient(baseUrl, { fetchFn, createdAsAnonymous: true });
   }
 
   static async createForRole(baseUrl, role, credentials, fetchFn) {

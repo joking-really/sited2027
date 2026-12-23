@@ -1,4 +1,5 @@
 // Public contact inquiry endpoint & admin query management.
+// Changes: Added opt-in query/status/category filtering and pagination on GET /api/contact/queries.
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -188,7 +189,38 @@ router.post('/contact/query', (req, res) => {
 
 router.get('/contact/queries', (req, res) => {
   requireAdmin(req);
-  res.json(readQueries());
+  let items = readQueries();
+  const statusFilter = String(req.query.status || '').trim().toLowerCase();
+  const categoryFilter = String(req.query.category || '').trim().toLowerCase();
+  const q = String(req.query.q || '').trim().toLowerCase();
+
+  if (statusFilter) {
+    items = items.filter(item => String(item.status || 'open').toLowerCase() === statusFilter);
+  }
+  if (categoryFilter) {
+    items = items.filter(item => String(item.category || '').toLowerCase() === categoryFilter);
+  }
+  if (q) {
+    items = items.filter(item => {
+      const hay = [item.id, item.name, item.email, item.subject, item.category, item.message].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  const hasPage = req.query.page !== undefined || req.query.paginated === '1';
+  if (!hasPage) return res.json(items);
+  const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 25));
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(totalPages, Math.max(1, Number(req.query.page) || 1));
+  const start = (page - 1) * limit;
+  res.json({
+    items: items.slice(start, start + limit),
+    total,
+    page,
+    limit,
+    totalPages
+  });
 });
 
 router.get('/contact/queries/:id', (req, res) => {

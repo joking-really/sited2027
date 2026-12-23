@@ -1,3 +1,5 @@
+// Auth Portal client script (Sign In, Author Sign Up, Forgot/Reset Password).
+// Changes: Updated forgot-password UI flow to rely on email delivery rather than reading reset token from API JSON.
 document.addEventListener('DOMContentLoaded', async () => {
   const { api, noticeHtml, escapeHtml, clearTrackingStorage } = window.SITED;
 
@@ -227,11 +229,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           body: { email }
         });
         forgotNotice.className = 'notice notice--ok';
-        forgotNotice.innerHTML = `<p>${res.message || 'Reset instructions generated.'}</p>`;
+        forgotNotice.innerHTML = `<p>${escapeHtml(res.message || 'Reset instructions sent.')}</p>`;
         forgotNotice.hidden = false;
 
+        resetSection.hidden = false;
         if (res.token) {
-          resetSection.hidden = false;
           resetTokenInput.value = res.token;
         }
       } catch (err) {

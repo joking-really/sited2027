@@ -1,3 +1,5 @@
+// Main Express application entry point & dynamic HTML page renderer.
+// Changes: Added production in-memory HTML template caching (readPublicTemplate) before dynamic token/track-card substitution.
 const path = require('path');
 const fs = require('fs');
 const dns = require('dns');
@@ -379,8 +381,21 @@ function renderSiteBlocks(html, sc, d) {
 }
 
 // Pages share one header, footer and <head> block, stitched in here so each page stays short.
+const _templateCache = new Map();
+function readPublicTemplate(file) {
+  const fullPath = path.join(PUBLIC, file);
+  if (process.env.NODE_ENV === 'production' && _templateCache.has(fullPath)) {
+    return _templateCache.get(fullPath);
+  }
+  const content = fs.readFileSync(fullPath, 'utf8');
+  if (process.env.NODE_ENV === 'production') {
+    _templateCache.set(fullPath, content);
+  }
+  return content;
+}
+
 function renderPage(name, fill = {}) {
-  const read = file => fs.readFileSync(path.join(PUBLIC, file), 'utf8');
+  const read = readPublicTemplate;
   let html = read(`${name}.html`)
     .replace('<!-- @head -->', read('partials/head.html'))
     .replace('<!-- @header -->', read('partials/header.html'))

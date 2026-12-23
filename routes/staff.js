@@ -1,6 +1,6 @@
 // Complete Role-Based Conference & Paper Review Management System Staff APIs
 // Supports Admin, Track Chair, Reviewer, and Author workflows.
-// Changes: Delegated track matching to lib/trackReports.js, added Track Reports & Sharing/PDF endpoints, enforced FORMAL_REVIEW_ELIGIBLE_STATUSES on formal reviewer assignment, and synced full_paper_due -> under_review on bulk assignment.
+// Changes: Mounted modular routes/staffReports.js, deferred syncSiteAndKb, added multi-track bidirectional sync & PUT /users/:username/tracks, added opt-in pagination, fixed Track 12/13 canonical counting, and enforced FORMAL_REVIEW_ELIGIBLE_STATUSES.
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +17,7 @@ const tracks = require('../lib/tracks');
 const committee = require('../lib/committee');
 const { logActivity, getLogs } = require('../lib/activityLogger');
 const { createNotification } = require('../lib/notifications');
-const { generateBlindPdf, generateTrackReportPdf } = require('../lib/pdfGenerator');
+const { generateBlindPdf } = require('../lib/pdfGenerator');
 const trackReports = require('../lib/trackReports');
 const {
   trackMatches,
@@ -36,17 +36,40 @@ const reviewer = requireStaff('reviewer');
 const trackChair = requireStaff('track_chair', 'admin');
 const now = () => new Date().toISOString();
 
+let _syncSiteTimer = null;
 function syncSiteAndKb(actor) {
-  try {
-    siteContent.syncCollections(actor);
-  } catch (err) {
-    console.warn('[staff] Site content sync warning:', err?.message || err);
-  }
-  try {
-    knowledgeBase.reindexCorePages();
-  } catch (err) {
-    console.warn('[staff] Knowledge base reindex warning:', err?.message || err);
-  }
+  if (_syncSiteTimer) clearTimeout(_syncSiteTimer);
+  _syncSiteTimer = setTimeout(() => {
+    _syncSiteTimer = null;
+    try {
+      siteContent.syncCollections(actor);
+    } catch (err) {
+      console.warn('[staff] Site content sync warning:', err?.message || err);
+    }
+    try {
+      knowledgeBase.reindexCorePages();
+    } catch (err) {
+      console.warn('[staff] Knowledge base reindex warning:', err?.message || err);
+    }
+  }, 150);
+  if (typeof _syncSiteTimer.unref === 'function') _syncSiteTimer.unref();
+}
+
+function paginateItems(items, query = {}) {
+  const hasPage = query.page !== undefined || query.paginated === '1';
+  if (!hasPage) return items;
+  const limit = Math.min(200, Math.max(1, Number(query.limit) || 25));
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(totalPages, Math.max(1, Number(query.page) || 1));
+  const start = (page - 1) * limit;
+  return {
+    items: items.slice(start, start + limit),
+    total,
+    page,
+    limit,
+    totalPages
+  };
 }
 
 function dispatchEmail(fn, ...args) {
@@ -401,8 +424,8 @@ function load(req) {
   }
 
   if (req.user.role === 'track_chair') {
-    const chairTracks = req.user.tracks || (req.user.track ? [req.user.track] : []);
-    const match = chairTracks.some(ct => trackMatches(ct, item.theme));
+    const chairTracks = getUserTracks(req.user);
+    const match = chairTracks.some(ct => canonicalTrackMatches(ct, item.theme));
     if (!match && req.user.role !== 'admin') {
       throw httpError(403, 'This submission belongs to a track outside your assignment.');
     }
@@ -546,9 +569,9 @@ router.use(requireStaff('admin', 'track_chair', 'reviewer'));
 router.get('/tracks', (req, res) => {
   const allTracks = tracks.getTracks();
   const submissions = store.all();
-  
+
   const enriched = allTracks.map(t => {
-    const count = submissions.filter(s => s.theme && (s.theme === t.title || s.theme.includes(t.title) || t.title.includes(s.theme))).length;
+    const count = submissions.filter(s => s.theme && canonicalTrackMatches(t.title, s.theme)).length;
     return {
       ...t,
       submissionCount: count
@@ -560,8 +583,9 @@ router.get('/tracks', (req, res) => {
 router.post('/tracks', admin, (req, res) => {
   const b = req.body || {};
   if (!b.title) throw httpError(400, 'Track title is required.');
-  
+
   const created = tracks.createTrack(b);
+  trackReports.syncTrackChairToUsers(created, []);
   syncSiteAndKb(req.user);
   logActivity({
     actor: req.user,
@@ -574,16 +598,22 @@ router.post('/tracks', admin, (req, res) => {
 });
 
 router.put('/tracks/:id', admin, (req, res) => {
+  const existingTrack = tracks.getTracks().find(t => t.id === req.params.id);
+  const prevChairUsernames = existingTrack
+    ? (Array.isArray(existingTrack.chairUsernames) ? existingTrack.chairUsernames : (existingTrack.chairUsername ? [existingTrack.chairUsername] : []))
+    : [];
+
   const updated = tracks.updateTrack(req.params.id, req.body || {});
   if (!updated) throw httpError(404, 'Track not found.');
 
+  trackReports.syncTrackChairToUsers(updated, prevChairUsernames);
   syncSiteAndKb(req.user);
   logActivity({
     actor: req.user,
     action: 'update_track',
     targetType: 'track',
     targetId: updated.id,
-    details: `Updated conference track: ${updated.title} (Chair: ${updated.chair})`
+    details: `Updated conference track: ${updated.title} (Chair: ${updated.chair || 'Unassigned'})`
   });
   res.json(updated);
 });
@@ -762,9 +792,12 @@ router.delete('/committee/:id', admin, (req, res) => {
 router.get('/users', admin, (req, res) => {
   const allUsers = users.getUsers();
   const submissions = store.all();
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const roleFilter = String(req.query.role || '').trim().toLowerCase();
+  const trackFilter = String(req.query.track || '').trim();
 
-  const safeUsers = allUsers.map(u => {
-    const { password, resetToken, resetExpires, ...safe } = u;
+  let safeUsers = allUsers.map(u => {
+    const { password, resetToken, resetTokenHash, resetExpires, ...safe } = u;
     let workload = { assignedCount: 0, completedReviews: 0, completedScreenings: 0, submissionCount: 0 };
 
     if (u.role === 'reviewer') {
@@ -787,16 +820,30 @@ router.get('/users', admin, (req, res) => {
         (s.presenter?.email && s.presenter.email.toLowerCase() === email)
       ).length;
     } else if (u.role === 'track_chair') {
-      const uTracks = u.tracks || (u.track ? [u.track] : []);
+      const uTracks = getUserTracks(u);
       workload.submissionCount = submissions.filter(s =>
-        uTracks.some(t => trackMatches(t, s.theme))
+        uTracks.some(t => canonicalTrackMatches(t, s.theme))
       ).length;
     }
 
     return { ...safe, workload };
   });
 
-  res.json(safeUsers);
+  if (roleFilter) {
+    safeUsers = safeUsers.filter(u => String(u.role || '').toLowerCase() === roleFilter);
+  }
+  if (trackFilter) {
+    safeUsers = safeUsers.filter(u => userMatchesAnyTrack(u, [trackFilter]));
+  }
+  if (q) {
+    safeUsers = safeUsers.filter(u => {
+      const hay = [u.username, u.name, u.email, u.affiliation, u.track, ...(u.tracks || []), ...(u.trackIds || [])]
+        .filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  res.json(paginateItems(safeUsers, req.query));
 });
 
 router.post('/users', admin, (req, res) => {
@@ -805,6 +852,9 @@ router.post('/users', admin, (req, res) => {
     throw httpError(400, 'Username, password, and email are required.');
   }
   const created = users.createUser(b);
+  if (created.role === 'track_chair' || (created.trackIds && created.trackIds.length)) {
+    trackReports.syncUserTracksToTracks(created);
+  }
   logActivity({
     actor: req.user,
     action: 'create_user',
@@ -820,6 +870,8 @@ router.put('/users/:username', admin, (req, res) => {
   const updated = users.updateUser(req.params.username, req.body || {}, { actorUsername: req.user.username });
   if (!updated) throw httpError(404, 'User not found.');
 
+  trackReports.syncUserTracksToTracks(updated);
+
   if (origUsername === String(req.user.username || '').trim().toLowerCase()) {
     startSession(res, updated, req);
   }
@@ -834,17 +886,68 @@ router.put('/users/:username', admin, (req, res) => {
   res.json(updated);
 });
 
+router.put('/users/:username/tracks', admin, (req, res) => {
+  const target = users.findUser(req.params.username);
+  if (!target) throw httpError(404, 'User not found.');
+
+  const body = req.body || {};
+  const mode = String(body.mode || 'replace').toLowerCase();
+  if (!['replace', 'add', 'remove'].includes(mode)) {
+    throw httpError(400, 'mode must be replace, add, or remove.');
+  }
+
+  const incoming = users.normalizeUserTracksInput({
+    trackIds: body.trackIds,
+    tracks: body.tracks,
+    track: body.track || body.trackId
+  });
+  const currentIds = Array.isArray(target.trackIds) ? target.trackIds : [];
+
+  let nextIds;
+  if (mode === 'add') {
+    nextIds = Array.from(new Set([...currentIds, ...incoming.trackIds]));
+  } else if (mode === 'remove') {
+    const removeSet = new Set(incoming.trackIds.map(id => String(id).toLowerCase()));
+    nextIds = currentIds.filter(id => !removeSet.has(String(id).toLowerCase()));
+  } else {
+    nextIds = incoming.trackIds;
+  }
+
+  const updated = users.updateUser(target.username, {
+    trackIds: nextIds,
+    role: body.role || (mode === 'add' && nextIds.length && target.role !== 'track_chair' ? 'track_chair' : undefined)
+  }, { actorUsername: req.user.username });
+  if (!updated) throw httpError(404, 'User not found.');
+
+  trackReports.syncUserTracksToTracks(updated);
+
+  if (String(updated.username || '').toLowerCase() === String(req.user.username || '').toLowerCase()) {
+    startSession(res, updated, req);
+  }
+
+  logActivity({
+    actor: req.user,
+    action: 'update_user_tracks',
+    targetType: 'user',
+    targetId: updated.username,
+    details: `Updated track assignments (${mode}) for ${updated.username}: ${(updated.tracks || []).join(', ') || 'None'}`
+  });
+  res.json(updated);
+});
+
 router.delete('/users/:username', admin, (req, res) => {
   const deleted = users.deleteUser(req.params.username, { actorUsername: req.user.username });
   if (!deleted) throw httpError(404, 'User not found.');
 
-  // Clear stale chairUsername links if the deleted user was appointed to any track
-  const deletedLower = String(deleted.username || '').trim().toLowerCase();
-  for (const t of tracks.getTracks()) {
-    if (String(t.chairUsername || '').trim().toLowerCase() === deletedLower) {
-      tracks.updateTrack(t.id, { chairUsername: '' });
-    }
-  }
+  // Clear stale chairUsername / chairUsernames links if the deleted user was appointed to any track
+  trackReports.syncUserTracksToTracks({
+    username: deleted.username,
+    name: deleted.name,
+    role: 'author',
+    trackIds: [],
+    tracks: [],
+    track: ''
+  });
 
   logActivity({
     actor: req.user,
@@ -1015,7 +1118,10 @@ router.post('/track-chair/reviewers', trackChair, (req, res) => {
       }
       assignedTracks = requestedTracks;
     } else {
-      assignedTracks = chairTracks;
+      const chairTitles = Array.isArray(req.user.tracks) && req.user.tracks.length
+        ? req.user.tracks
+        : (typeof req.user.track === 'string' && req.user.track.trim() ? [req.user.track.trim()] : []);
+      assignedTracks = chairTitles.length ? chairTitles : chairTracks;
     }
   } else {
     assignedTracks = requestedTracks;
@@ -1120,134 +1226,28 @@ router.get('/admin-stats', admin, (req, res) => {
 });
 
 router.get('/activity-logs', admin, (req, res) => {
-  const limit = Math.min(200, Number(req.query.limit) || 100);
-  const logs = getLogs({
+  const hasPage = req.query.page !== undefined || req.query.paginated === '1';
+  const limit = hasPage ? 200 : Math.min(200, Number(req.query.limit) || 100);
+  let logs = getLogs({
     limit,
     targetType: req.query.targetType,
     targetId: req.query.targetId,
     action: req.query.action
   });
-  res.json(logs);
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (q) {
+    logs = logs.filter(l => {
+      const hay = [l.action, l.actor, l.actorName, l.targetType, l.targetId, l.details].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+  res.json(paginateItems(logs, req.query));
 });
 
 // ==========================================
-// 4. TRACK REPORTS & SHARING APIs
+// 4. TRACK REPORTS & SHARING APIs (MODULARIZED)
 // ==========================================
-
-router.get('/track-reports', admin, (req, res) => {
-  const reports = trackReports.buildAllTrackReports();
-  res.json(reports);
-});
-
-router.get('/track-chair/my-reports', trackChair, (req, res) => {
-  const reports = trackReports.buildReportsForChairUser(req.user);
-  res.json(reports);
-});
-
-router.get('/track-reports/:trackId', trackChair, (req, res) => {
-  const track = trackReports.resolveTrackByIdOrSlug(req.params.trackId);
-  if (!track) throw httpError(404, 'Track not found.');
-  if (!trackReports.userIsChairOfTrack(req.user, track)) {
-    throw httpError(403, 'Access denied: you may only view reports for your assigned track.');
-  }
-  const report = trackReports.buildTrackReport(track);
-  res.json(report);
-});
-
-router.get('/track-reports/:trackId/pdf', trackChair, async (req, res, next) => {
-  try {
-    const track = trackReports.resolveTrackByIdOrSlug(req.params.trackId);
-    if (!track) throw httpError(404, 'Track not found.');
-    if (!trackReports.userIsChairOfTrack(req.user, track)) {
-      throw httpError(403, 'Access denied: you may only download reports for your assigned track.');
-    }
-
-    const report = trackReports.buildTrackReport(track);
-    const pdfBuf = await generateTrackReportPdf(report);
-    const safeTrackNo = String(track.no || track.id || 'track').replace(/[^a-zA-Z0-9_-]/g, '');
-
-    logActivity({
-      actor: req.user,
-      action: 'download_track_report_pdf',
-      targetType: 'track',
-      targetId: track.id,
-      details: `${req.user.role} ${req.user.username} downloaded PDF report for ${track.title}`
-    });
-
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="SITED2027-Track-${safeTrackNo}-Report.pdf"`);
-    res.setHeader('Cache-Control', 'no-store');
-    res.send(pdfBuf);
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/track-reports/:trackId/share', admin, (req, res) => {
-  const track = trackReports.resolveTrackByIdOrSlug(req.params.trackId);
-  if (!track) throw httpError(404, 'Track not found.');
-
-  const note = text(req.body?.note, 2000);
-  const allUsers = users.getUsers();
-  const chairInfo = trackReports.resolveTrackChairs(track, allUsers);
-  const reportBeforeShare = trackReports.buildTrackReport(track, { allUsers });
-
-  const share = trackReports.saveShareRecord(track, {
-    sharedBy: req.user.username,
-    sharedByName: req.user.name || req.user.username,
-    sharedToUsernames: chairInfo.chairUsernames,
-    sharedToNames: chairInfo.chairNames,
-    note,
-    summarySnapshot: {
-      totalAuthors: reportBeforeShare.stats.totalAuthors,
-      totalPapers: reportBeforeShare.stats.totalPapers,
-      completedReviews: reportBeforeShare.stats.completedReviews,
-      pendingReviews: reportBeforeShare.stats.pendingReviews
-    }
-  });
-
-  const actionVerb = share.isUpdate ? 'updated and re-shared' : 'shared';
-  const trackLabel = track.no ? `Track ${track.no}: ${track.title}` : track.title;
-
-  for (const chairUser of chairInfo.chairs) {
-    createNotification({
-      recipient: chairUser.username,
-      title: `${share.isUpdate ? 'Track Report Updated' : 'Track Report Shared'}: ${trackLabel}`,
-      message: `${req.user.name || 'Conference Admin'} ${actionVerb} your live track report (${reportBeforeShare.stats.totalPapers} papers, ${reportBeforeShare.stats.totalAuthors} authors).${note ? ` Note: ${note}` : ''}`,
-      link: '/dashboard?tcSection=report',
-      type: 'info'
-    });
-
-    const fullUser = allUsers.find(u => String(u.username || '').toLowerCase() === String(chairUser.username || '').toLowerCase());
-    if (fullUser) {
-      dispatchEmail(mailer.notifyTrackReportShared, {
-        track,
-        report: reportBeforeShare,
-        share,
-        recipientUser: fullUser
-      });
-    }
-  }
-
-  logActivity({
-    actor: req.user,
-    action: share.isUpdate ? 'reshare_track_report' : 'share_track_report',
-    targetType: 'track',
-    targetId: track.id,
-    details: `Admin ${actionVerb} report for ${trackLabel} with ${chairInfo.primaryChairName} (${chairInfo.chairUsernames.join(', ') || 'no user account linked'})`
-  });
-
-  const refreshedReport = trackReports.buildTrackReport(track, { allUsers });
-  res.json({
-    ok: true,
-    isUpdate: share.isUpdate,
-    message: chairInfo.chairs.length
-      ? `Track report ${actionVerb} with ${chairInfo.primaryChairName}.`
-      : `Track report saved as shared, but no active Track Chair user account is linked to this track yet.`,
-    share,
-    report: refreshedReport
-  });
-});
+router.use(require('./staffReports'));
 
 // ==========================================
 // 5. TRACK CHAIR WORKFLOW APIs
@@ -1255,16 +1255,42 @@ router.post('/track-reports/:trackId/share', admin, (req, res) => {
 
 router.get('/track-chair/submissions', trackChair, (req, res) => {
   const submissions = store.all();
+  let trackSubs;
+
   if (req.user.role === 'admin') {
-    return res.json(submissions.map(adminView));
+    trackSubs = submissions.map(adminView);
+  } else {
+    const chairTracks = getUserTracks(req.user);
+    trackSubs = submissions
+      .filter(s => chairTracks.some(ct => canonicalTrackMatches(ct, s.theme)))
+      .map(trackChairView);
   }
-  const chairTracks = req.user.tracks || (req.user.track ? [req.user.track] : []);
 
-  const trackSubs = submissions.filter(s => {
-    return chairTracks.some(ct => trackMatches(ct, s.theme));
-  });
+  const trackIdFilter = String(req.query.trackId || req.query.track || '').trim();
+  if (trackIdFilter && trackIdFilter !== 'all') {
+    const resolvedTrack = trackReports.resolveTrackByIdOrSlug(trackIdFilter);
+    if (req.user.role === 'track_chair' && resolvedTrack && !trackReports.userIsChairOfTrack(req.user, resolvedTrack)) {
+      throw httpError(403, 'Access denied: this track is outside your assignment.');
+    }
+    const targetTrack = resolvedTrack ? resolvedTrack.title : trackIdFilter;
+    trackSubs = trackSubs.filter(s => canonicalTrackMatches(targetTrack, s.theme));
+  }
 
-  res.json(trackSubs.map(trackChairView));
+  const statusFilter = String(req.query.status || '').trim();
+  if (statusFilter) {
+    trackSubs = trackSubs.filter(s => s.status === statusFilter);
+  }
+
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (q) {
+    trackSubs = trackSubs.filter(s => {
+      const hay = [s.id, s.title, s.theme, s.contact?.name, s.contact?.email, s.presenter?.name]
+        .filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  res.json(paginateItems(trackSubs, req.query));
 });
 
 // Track Chair screens abstract: approve (invite full paper), reject, or request revision
@@ -1862,15 +1888,38 @@ router.post('/assignments/:id/review', reviewer, (req, res) => {
 
 router.get('/submissions', (req, res) => {
   const list = store.all();
-  if (req.user.role === 'admin') return res.json(list.map(adminView));
-  if (req.user.role === 'track_chair') {
-    const chairTracks = req.user.tracks || (req.user.track ? [req.user.track] : []);
-    return res.json(list.filter(s => chairTracks.some(ct => trackMatches(ct, s.theme))).map(trackChairView));
+  let mapped;
+  if (req.user.role === 'admin') {
+    mapped = list.map(adminView);
+  } else if (req.user.role === 'track_chair') {
+    const chairTracks = getUserTracks(req.user);
+    mapped = list.filter(s => chairTracks.some(ct => canonicalTrackMatches(ct, s.theme))).map(trackChairView);
+  } else if (req.user.role === 'reviewer') {
+    mapped = list.filter(s => (s.reviewers || []).includes(req.user.username)).map(s => reviewerView(s, req.user.username));
+  } else {
+    mapped = [];
   }
-  if (req.user.role === 'reviewer') {
-    return res.json(list.filter(s => (s.reviewers || []).includes(req.user.username)).map(s => reviewerView(s, req.user.username)));
+
+  const statusFilter = String(req.query.status || '').trim();
+  const trackFilter = String(req.query.trackId || req.query.track || '').trim();
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (statusFilter) {
+    mapped = mapped.filter(s => s.status === statusFilter);
   }
-  res.json([]);
+  if (trackFilter && trackFilter !== 'all') {
+    const resolved = trackReports.resolveTrackByIdOrSlug(trackFilter);
+    const targetTrack = resolved ? resolved.title : trackFilter;
+    mapped = mapped.filter(s => canonicalTrackMatches(targetTrack, s.theme));
+  }
+  if (q) {
+    mapped = mapped.filter(s => {
+      const hay = [s.id, s.title, s.theme, s.contact?.name, s.contact?.email, s.presenter?.name]
+        .filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  res.json(paginateItems(mapped, req.query));
 });
 
 router.get('/submissions/:id', (req, res) => {

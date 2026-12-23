@@ -1,4 +1,5 @@
 // Author-facing API: conference metadata, dynamic tracks, abstract submission, tracking and later uploads.
+// Changes: Removed duplicate PUT /tracks/:id route handler.
 const express = require('express');
 const C = require('../lib/conference');
 const store = require('../lib/store');
@@ -66,16 +67,6 @@ router.get('/tracks/:id', (req, res) => {
   const t = tracks.findTrackBySlug(req.params.id) || tracks.getTracks().find(x => x.id === req.params.id || x.no === req.params.id);
   if (!t) return res.status(404).json({ error: 'Track not found.' });
   res.json(t);
-});
-
-router.put('/tracks/:id', (req, res) => {
-  const sessionUser = readSession(req);
-  if (!sessionUser || sessionUser.role !== 'admin') {
-    return res.status(403).json({ error: 'Admin permission required.' });
-  }
-  const updated = tracks.updateTrack(req.params.id, req.body || {});
-  if (!updated) return res.status(404).json({ error: 'Track not found.' });
-  res.json(updated);
 });
 
 router.post('/submissions', accept({ abstractFile: { label: 'The initial paper or abstract', types: ['.pdf', '.docx'] } }), (req, res) => {
